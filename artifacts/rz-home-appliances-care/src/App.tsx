@@ -14,6 +14,7 @@ import { ContactSection } from '@/components/contact-section';
 import { FaqSection } from '@/components/faq-section';
 import { HomeVisitSection } from '@/components/home-visit-section';
 import { SiteFooter } from '@/components/site-footer';
+import './components/theme-light.css';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';

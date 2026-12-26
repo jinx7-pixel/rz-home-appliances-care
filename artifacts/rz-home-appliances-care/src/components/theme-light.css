@@ -1,0 +1,121 @@
+/* The colour button in the top bar */
+.rz-theme-toggle { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 44px; height: 44px; padding: 0; color: var(--rz-text); background: rgb(255 255 255 / 4%); border: 1px solid var(--rz-border); border-radius: var(--rz-radius); cursor: pointer; transition: background-color .2s; }
+@media (hover: hover) { .rz-theme-toggle:hover { background: rgb(255 255 255 / 9%); } }
+@media (min-width: 1200px) { .rz-theme-toggle { width: 40px; height: 40px; } }
+
+/* The light page. Every rule starts with [data-rz-theme='light'], so the dark page keeps its own colours. Only colours change here, never a size or a place. */
+:root[data-rz-theme='light'] .rz-landing-theme {
+  --rz-bg: #faf9ff;
+  --rz-panel: #ffffff;
+  --rz-text: #1a1530;
+  --rz-muted: #5a5573;
+  --rz-violet: #5a40e4;
+  --rz-violet-bright: #654aea;
+  --rz-lavender: #5338d2;
+  --rz-border: rgb(60 40 140 / 16%);
+}
+
+/* top bar and menu */
+:root[data-rz-theme='light'] .rz-navbar { background: linear-gradient(180deg, rgb(250 249 255 / 70%), rgb(250 249 255 / 40%)); }
+:root[data-rz-theme='light'] .rz-navbar-scrolled { background: linear-gradient(180deg, rgb(250 249 255 / 92%), rgb(250 249 255 / 82%)); border-bottom-color: rgb(60 40 140 / 12%); box-shadow: 0 8px 24px rgb(50 30 120 / 7%); }
+:root[data-rz-theme='light'] .rz-navbar-scrolled .rz-nav-links a { color: #3b3556; }
+:root[data-rz-theme='light'] .rz-brand-name { color: var(--rz-text); }
+:root[data-rz-theme='light'] .rz-brand-name > span { color: var(--rz-muted); }
+:root[data-rz-theme='light'] .rz-nav-links { border-color: rgb(60 40 140 / 12%); background: rgb(255 255 255 / 62%); }
+:root[data-rz-theme='light'] :is(.rz-nav-links a, .rz-mobile-nav > a:not(.rz-button)):hover { color: var(--rz-text); background: rgb(90 64 228 / 9%); }
+:root[data-rz-theme='light'] :is(.rz-menu-toggle, .rz-theme-toggle) { background: #fff; }
+@media (hover: hover) { :root[data-rz-theme='light'] :is(.rz-menu-toggle, .rz-theme-toggle):hover { background: #efebff; } }
+:root[data-rz-theme='light'] .rz-mobile-nav { box-shadow: 0 18px 32px rgb(50 30 120 / 12%); }
+
+/* buttons */
+:root[data-rz-theme='light'] .rz-button-secondary { background: #fff; border-color: rgb(60 40 140 / 20%); box-shadow: 0 1px 2px rgb(50 30 120 / 8%); }
+:root[data-rz-theme='light'] .rz-button-secondary:is(:hover, :focus-visible) { background: #f1eeff; border-color: rgb(90 64 228 / 40%); }
+:root[data-rz-theme='light'] .rz-button-primary { background: linear-gradient(180deg, #735cf2 0%, #6248ec 42%, #5137dd 100%); border-color: #5a40e4; }
+
+/* the city strip and the top of the page */
+:root[data-rz-theme='light'] .rz-service-area { border-bottom-color: rgb(90 64 228 / 14%); background: #edeaff; }
+:root[data-rz-theme='light'] .rz-service-area strong { color: var(--rz-text); }
+:root[data-rz-theme='light'] .rz-service-area-close:hover { background: rgb(90 64 228 / 12%); }
+:root[data-rz-theme='light'] .rz-hero-dots { background-image: radial-gradient(rgb(90 64 228 / 34%) .8px, transparent 1.1px); }
+:root[data-rz-theme='light'] .rz-hero-light > span:nth-child(1) { background: #8a76ff; opacity: .34; }
+:root[data-rz-theme='light'] .rz-hero-light > span:nth-child(2) { background: #a594ff; opacity: .3; }
+:root[data-rz-theme='light'] .rz-hero-beams > i::before { background: linear-gradient(180deg, rgb(255 255 255 / 90%) 0%, rgb(255 255 255 / 45%) 45%, transparent 100%); }
+:root[data-rz-theme='light'] .rz-hero-badge { background: rgb(255 255 255 / 78%); color: #332d4d; }
+:root[data-rz-theme='light'] .rz-hero-badge > span { background: #e2dcff; color: #4a30c8; }
+:root[data-rz-theme='light'] .rz-heading-line { background-image: linear-gradient(180deg, #1a1530 20%, #3d3560 100%); }
+:root[data-rz-theme='light'] .rz-gradient-text { background-image: linear-gradient(135deg, #8a70ff 0%, #6548f0 45%, #4427c4 100%); }
+
+/* the coloured half of each section's title */
+:root[data-rz-theme='light'] :is(.rz-services-heading-gradient, .rz-process-gradient, .rz-why-gradient, .rz-about-copy h2 > span, .rz-booking-intro h2 > span, .rz-reviews-header h2 > span, .rz-faq-intro h2 > span, .rz-home-visit-copy h2 > span) { background-image: linear-gradient(110deg, #7c62fb, #6246ee 45%, #4427c4); }
+
+/* service boxes, steps and reviews: white cards */
+:root[data-rz-theme='light'] :is(.rz-service-card, .rz-process-card, .rz-review-card) { background: linear-gradient(145deg, #fff, #f7f5ff) padding-box, linear-gradient(180deg, rgb(90 64 228 / 20%), rgb(60 40 140 / 13%)) border-box; box-shadow: 0 1px 2px rgb(50 30 120 / 5%), 0 14px 34px -18px rgb(60 40 140 / 26%); }
+:root[data-rz-theme='light'] .rz-services-frame::before { background: radial-gradient(ellipse at center, rgb(150 132 255 / 42%), rgb(130 110 255 / 34%) 45%, transparent 75%); }
+:root[data-rz-theme='light'] .rz-services-frame::after { border-color: rgb(90 64 228 / 26%); border-top-color: rgb(90 64 228 / 46%); }
+:root[data-rz-theme='light'] :is(.rz-service-icon, .rz-why-icon) { border-color: rgb(90 64 228 / 18%); background: #eeeaff; }
+:root[data-rz-theme='light'] .rz-service-number { color: #6b6684; }
+@media (hover: hover) {
+  :root[data-rz-theme='light'] .rz-service-card:hover { box-shadow: inset 0 0 0 1px rgb(90 64 228 / 28%), 0 18px 38px -18px rgb(60 40 140 / 36%); }
+  :root[data-rz-theme='light'] :is(.rz-process-step:hover .rz-process-card, .rz-review-card:hover) { box-shadow: inset 0 0 0 1px rgb(90 64 228 / 28%), 0 14px 34px -18px rgb(60 40 140 / 26%); }
+  :root[data-rz-theme='light'] .rz-why-benefit:hover .rz-why-icon { background-color: #e2dcff; }
+}
+:root[data-rz-theme='light'] .rz-process-timeline::before { background: linear-gradient(90deg, rgb(90 64 228 / 42%), rgb(90 64 228 / 24%) 85%, transparent); }
+@media (max-width: 1023px) { :root[data-rz-theme='light'] .rz-process-timeline::before { background: linear-gradient(180deg, rgb(90 64 228 / 42%), rgb(90 64 228 / 24%) 85%, transparent); } }
+:root[data-rz-theme='light'] .rz-process-timeline::after { border-color: #fff; box-shadow: 0 0 0 1px rgb(90 64 228 / 50%), 0 0 16px rgb(90 64 228 / 45%); }
+:root[data-rz-theme='light'] .rz-process-number { border-color: rgb(90 64 228 / 30%); background: linear-gradient(145deg, #fff, #ebe6ff); box-shadow: 0 4px 16px rgb(90 64 228 / 12%); }
+:root[data-rz-theme='light'] .rz-why-benefit { border-color: rgb(60 40 140 / 15%); }
+
+/* about and its photos */
+:root[data-rz-theme='light'] .rz-about-panel { background-image: radial-gradient(ellipse at 55% 115%, rgb(130 110 255 / 26%), transparent 65%), linear-gradient(180deg, var(--rz-bg), #f5f2ff 40%, #e9e4ff); }
+:root[data-rz-theme='light'] .rz-about-panel::before { border-color: rgb(90 64 228 / 20%); }
+:root[data-rz-theme='light'] .rz-about-intro { color: #332d4d; }
+:root[data-rz-theme='light'] .rz-about-photo { border-color: rgb(60 40 140 / 16%); background: #fff; }
+:root[data-rz-theme='light'] .rz-about-photo figcaption { border-top-color: rgb(60 40 140 / 10%); color: #4b4566; }
+:root[data-rz-theme='light'] .rz-about-lightbox { border-color: rgb(90 64 228 / 25%); background: #fff; color: var(--rz-text); }
+:root[data-rz-theme='light'] .rz-about-lightbox button { border-color: rgb(60 40 140 / 18%); background: #f7f5ff; }
+:root[data-rz-theme='light'] .rz-about-lightbox button:hover { background: #e9e4ff; }
+:root[data-rz-theme='light'] :is(.rz-about-gallery-dots, .rz-reviews-dots) button:not([aria-current]) span, :root[data-rz-theme='light'] :is(.rz-about-gallery-dots, .rz-reviews-dots) button[aria-current='false'] span { background: #8a84a3; }
+:root[data-rz-theme='light'] :is(.rz-about-gallery-arrows, .rz-reviews-arrows) button { border-color: rgb(60 40 140 / 20%); background: #fff; }
+:root[data-rz-theme='light'] :is(.rz-about-gallery-arrows, .rz-reviews-arrows) button:hover:not(:disabled) { border-color: rgb(90 64 228 / 36%); background: #efebff; }
+
+/* reviews */
+:root[data-rz-theme='light'] .rz-review-stars { color: #b9b4cc; }
+:root[data-rz-theme='light'] .rz-review-stars .is-filled { fill: #6a4ff0; color: #6a4ff0; }
+:root[data-rz-theme='light'] .rz-review-verified { color: var(--rz-lavender); }
+:root[data-rz-theme='light'] .rz-review-message p { color: #332d4d; }
+:root[data-rz-theme='light'] .rz-review-avatar { border-color: rgb(90 64 228 / 18%); background: #eeeaff; }
+:root[data-rz-theme='light'] .rz-reviews-preview-note { color: var(--rz-muted); }
+
+/* booking form */
+:root[data-rz-theme='light'] .rz-booking-contact-list dd { color: #332d4d; }
+:root[data-rz-theme='light'] .rz-booking-form { border-color: rgb(60 40 140 / 14%); background-image: linear-gradient(145deg, #fff, #f8f6ff); box-shadow: 0 24px 56px -30px rgb(60 40 140 / 34%); color-scheme: light; }
+:root[data-rz-theme='light'] :is(.rz-booking-form-header, .rz-booking-receipt dl) { border-color: rgb(60 40 140 / 12%); }
+:root[data-rz-theme='light'] .rz-booking-label { color: #332d4d; }
+:root[data-rz-theme='light'] .rz-booking-field :is(input:not([type='radio']), select, textarea) { border-color: rgb(60 40 140 / 28%); background-color: #fff; }
+:root[data-rz-theme='light'] .rz-booking-field :is(input, textarea)::placeholder { color: #6f6a87; }
+:root[data-rz-theme='light'] .rz-booking-field :is(input:not([type='radio']), select, textarea):focus { border-color: var(--rz-violet-bright); box-shadow: 0 0 0 3px rgb(90 64 228 / 18%); }
+:root[data-rz-theme='light'] .rz-booking-field :is(input:not([type='radio']), select, textarea)[aria-invalid='true'] { border-color: #c92f4b; }
+:root[data-rz-theme='light'] :is(.rz-booking-error, .rz-booking-validation-summary, .rz-booking-submit-error) { color: #b01f3b; }
+:root[data-rz-theme='light'] .rz-booking-submit-error { border-color: rgb(201 47 75 / 34%); background: #fff1f3; }
+:root[data-rz-theme='light'] .rz-booking-slot > span { border-color: rgb(60 40 140 / 28%); background: #fff; }
+:root[data-rz-theme='light'] .rz-booking-slot input:checked + span { border-color: var(--rz-violet-bright); background: #e9e4ff; color: #3b21b8; }
+:root[data-rz-theme='light'] .rz-booking-success-icon { border-color: rgb(90 64 228 / 28%); background: #eeeaff; }
+@media (max-width: 639px) {
+  :root[data-rz-theme='light'] .rz-booking-progress p { color: #332d4d; }
+  :root[data-rz-theme='light'] .rz-booking-progress > div > span:not([data-complete='true']) { background: rgb(60 40 140 / 16%); }
+  :root[data-rz-theme='light'] .rz-booking-actions { background: linear-gradient(0deg, #faf8ff 75%, transparent); }
+}
+
+/* questions, home visit and footer */
+:root[data-rz-theme='light'] :is(.rz-faq-list, .rz-faq-item) { border-color: rgb(60 40 140 / 16%); }
+:root[data-rz-theme='light'] .rz-faq-question:not(:hover, [data-state='open']) { color: #29233f; }
+:root[data-rz-theme='light'] .rz-home-visit-inner { border-color: rgb(90 64 228 / 18%); background-image: radial-gradient(ellipse at 85% 120%, rgb(140 122 255 / 20%), transparent 65%), linear-gradient(145deg, #f5f2ff, #eeeaff); }
+:root[data-rz-theme='light'] :is(.rz-home-visit-area, .rz-footer-owner) { color: #332d4d; }
+:root[data-rz-theme='light'] .rz-footer-inner { border-top-color: rgb(60 40 140 / 14%); }
+:root[data-rz-theme='light'] .rz-footer-bottom { border-top-color: rgb(60 40 140 / 12%); }
+:root[data-rz-theme='light'] .rz-footer-brand { color: var(--rz-text); }
+:root[data-rz-theme='light'] :is(.rz-footer-copyright, .rz-footer-credit p) { color: var(--rz-muted); }
+:root[data-rz-theme='light'] .rz-footer-credit a:hover { color: #3b21b8; }
+:root[data-rz-theme='light'] .rz-footer-wordmark stop:nth-child(1) { stop-color: #dcd5fb; }
+:root[data-rz-theme='light'] .rz-footer-wordmark stop:nth-child(2) { stop-color: #ebe7fd; }
+:root[data-rz-theme='light'] .rz-footer-wordmark stop:nth-child(3) { stop-color: #faf9ff; }

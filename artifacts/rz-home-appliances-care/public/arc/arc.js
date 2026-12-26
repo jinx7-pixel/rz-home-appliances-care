@@ -207,15 +207,20 @@ box.addEventListener('click', () => { if (air) return; next = min(next, .3); con
 // ---------- where ARC is: the empty slot in view
 let spot = null, moving = 0, chosen = null; const slots = () => [...document.querySelectorAll('.arc-slot')];
 const fits = (s) => { if (!s || !s.isConnected || !s.offsetHeight) return false; const r = s.getBoundingClientRect(); return r.top > 40 && r.bottom < innerHeight + 20; };
+// a box under the mouse whose lower part is below the screen: ARC stands at its top, beside the number, instead of leaving it
+let over = null; const seat = (s) => {
+  if (fits(s)) return true; if (!s || !over?.contains(s) || innerWidth < 768) return false;
+  s.classList.toggle('high'); if (fits(s)) return true; s.classList.toggle('high'); return false;
+};
 function touchDown() { if (!air) return; air = grab = null; open = burn = 0; box.classList.remove('air'); box.removeAttribute('style'); box.remove(); sky.remove(); }
-function place(s) { zz.remove(); touchDown(); spot?.classList.remove('away'); spot = s; for (const x of slots()) if (x !== s) x.classList.remove('here');
+function place(s) { zz.remove(); touchDown(); spot?.classList.remove('away'); spot = s; for (const x of slots()) if (x !== s) x.classList.remove('here', 'high');
   box.classList.remove('off'); s.append(box, think); if (s.dataset.arc === 'home') s.append(hi, grip); if (s.dataset.arc === 'offline') s.append(zz); size(); play(); }
 function go(s, after, again) { if (s === spot && box.isConnected && !moving && !again) return after?.(); clearTimeout(moving); clearTimeout(talk); hi.classList.remove('on'); think.classList.remove('on'); act = null; then = null; wave = 0; clearTimeout(timer); mood();
   const swap = () => { place(s); box.classList.add('off'); moving = setTimeout(() => { moving = 0; box.classList.remove('off'); if (!calm) sqV = 1.6; settle = .8; mood(); play(); after?.(); watch(); }, 40); }; box.classList.add('off'); moving = setTimeout(swap, spot && fits(spot) && !calm ? 150 : 0); }
 function choose() {                                          // stay while the place is in view; the booking form comes before the top of the page
-  const seenNow = slots().filter(fits), kind = fits(spot) ? spot.dataset.arc : ''; if (fits(chosen)) return chosen;
+  const seenNow = slots().filter(fits), kind = fits(spot) ? spot.dataset.arc : ''; if (seat(chosen)) return chosen;
   if (kind && kind !== 'home') return spot; if (kind) return seenNow.find(s => s.dataset.arc === 'booking') || spot; return seenNow[0]; }
-let queued = 0; const watch = () => { queued ||= requestAnimationFrame(() => { queued = 0; if (moving || (air && (air.k === 'held' || fits(spot)))) return; const s = choose(); if (s && s !== spot) go(s); }); };
+let queued = 0; const watch = () => { queued ||= requestAnimationFrame(() => { queued = 0; if (moving || (air && (air.k === 'held' || fits(spot)))) return; const was = chosen?.classList.contains('high'), s = choose(); if (s && (s !== spot || (s === chosen && was !== s.classList.contains('high')))) go(s, null, true); }); };
 addEventListener('scroll', watch, {passive: true}); addEventListener('resize', () => { if (spot) { size(); watch(); } });
 
 // ---------- picking ARC up at the top of the page, and the way home. x and y are screen pixels from ARC's own place
@@ -249,7 +254,7 @@ const later = (f) => setTimeout(f, 30);                       // the page's own 
 document.addEventListener('click', e => { const card = e.target.closest?.('.rz-service-card'); if (!card || box.contains(e.target) || e.target.closest('a')) return;
   const toggled = !!e.target.closest('.rz-service-details-toggle'); if (card === over && !toggled) return; later(() => visit(card, toggled)); });
 // a service card calls ARC: a mouse over it, or a tap anywhere on it. A closed card on a phone keeps a small place in its lower right corner
-let over = null, calling = 0; function visit(card, again) { const s = card.querySelector('.arc-slot'); if (!s || air?.k === 'held') return; const same = s === spot && !moving; s.classList.add('here'); chosen = s; go(s, () => { if (!same || !again || card.dataset.expanded === 'true') ponder(card.querySelector('.rz-service-title').textContent.trim()); }, again); }
+let calling = 0; function visit(card, again) { const s = card.querySelector('.arc-slot'); if (!s || air?.k === 'held') return; const same = s === spot && !moving; s.classList.add('here'); if (s !== spot) s.classList.remove('high'); seat(s); chosen = s; go(s, () => { if (!same || !again || card.dataset.expanded === 'true') ponder(card.querySelector('.rz-service-title').textContent.trim()); }, again); }
 document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; const card = e.target.closest?.('.rz-service-card') || null; if (card === over) return; over = card; clearTimeout(calling); if (card) calling = setTimeout(() => visit(card), 90); });
 document.addEventListener('click', e => { const item = e.target.closest?.('.rz-faq-question')?.closest('.rz-faq-item'); if (!item) return;
   later(() => { const s = item.querySelector('[data-state=open] .arc-slot') || (item.querySelector('.rz-faq-question[data-state=open]') && item.querySelector('.arc-slot')); if (s) { chosen = s; go(s, () => start('think', 1.5, () => start('point', 4.2))); } else { chosen = null; watch(); } }); });

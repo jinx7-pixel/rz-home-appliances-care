@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, House, MapPin, Menu, Phone, ShieldCheck, X } from 'lucide-react';
+import { ArrowRight, House, MapPin, Menu, Moon, Phone, ShieldCheck, Sun, X } from 'lucide-react';
+import { useTheme } from '@/lib/theme';
 import './landing-hero.css';
 
 type NavigationLink = { label: string; href: string };
@@ -7,6 +8,7 @@ type NavigationLink = { label: string; href: string };
 export function LandingNavbar({ links }: { links: readonly NavigationLink[] }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const { theme, toggleTheme } = useTheme();
   const menuButton = useRef<HTMLButtonElement>(null);
   const firstLink = useRef<HTMLAnchorElement>(null);
 
@@ -51,6 +53,9 @@ export function LandingNavbar({ links }: { links: readonly NavigationLink[] }) {
           ))}
         </div>
         <div className="rz-nav-actions">
+          <button className="rz-theme-toggle" type="button" aria-label={theme === 'light' ? 'Switch to dark colours' : 'Switch to light colours'} title={theme === 'light' ? 'Dark colours' : 'Light colours'} onClick={toggleTheme} data-testid="button-theme">
+            {theme === 'light' ? <Moon aria-hidden="true" size={20} /> : <Sun aria-hidden="true" size={20} />}
+          </button>
           <a className="rz-button rz-button-primary rz-nav-cta" href="#contact-us">Book a repair <ArrowRight aria-hidden="true" size={16} /></a>
           <button className="rz-menu-toggle" type="button" ref={menuButton} aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={menuOpen} aria-controls="mobile-navigation" onClick={() => setMenuOpen((open) => !open)} data-testid="button-mobile-navigation">
             {menuOpen ? <X aria-hidden="true" size={20} /> : <Menu aria-hidden="true" size={20} />}
