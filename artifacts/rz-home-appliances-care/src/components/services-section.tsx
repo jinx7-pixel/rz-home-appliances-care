@@ -64,6 +64,7 @@ function ServiceTile({ service, index }: { service: (typeof services)[number]; i
         <a className="rz-service-request" href="#contact-us" aria-label={`Request ${service.title}`} data-testid={`link-request-service-${index + 1}`}>
           Request a repair<ArrowRight size={15} aria-hidden="true" />
         </a>
+        <div className="arc-slot arc-slot-service" data-arc="service" aria-hidden="true" />
       </div>
     </article>
   );

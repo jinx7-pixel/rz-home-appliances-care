@@ -54,7 +54,7 @@ export function FaqSection() {
           {questions.map(({ id, question, answer }) => (
             <AccordionItem className="rz-faq-item" value={id} key={id}>
               <AccordionTrigger className="rz-faq-question">{question}</AccordionTrigger>
-              <AccordionContent className="rz-faq-answer"><p>{answer}</p></AccordionContent>
+              <AccordionContent className="rz-faq-answer"><div className="arc-slot arc-slot-answer" data-arc="answer" data-look="left" aria-hidden="true" /><p>{answer}</p></AccordionContent>
             </AccordionItem>
           ))}
         </Accordion>
