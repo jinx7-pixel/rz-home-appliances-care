@@ -58,7 +58,7 @@ keeps its new Undici 7 consumer patched at 7.30.1. See
 `phase-4-security-remediation.md` for compatibility evidence and verification.
 
 This is a change-detection baseline, not a production risk acceptance. It contains
-the rationale, required remediation/review, review owner and **2026-11-15 UTC**
+the rationale, required remediation/review, review owner and **2027-03-26 UTC**
 review deadline. Expiry, changed package versions/severity, new IDs, newly
 production-reachable development exceptions, malformed output and registry errors
 fail the gate. Removal of a finding passes and its stale baseline should be
