@@ -13,6 +13,14 @@
 .arc-think svg { width: 18px; height: 18px; }
 .arc-think::after { content: ''; position: absolute; right: -7px; bottom: -3px; width: 6px; height: 6px; border-radius: 50%; background: #cfc7ff; }
 
+/* picked up at the top of the page: ARC moves through a layer over the page (under the WhatsApp button), and the ring waits at ARC's place */
+.arc-grip { position: absolute; inset: 0; border-radius: 50%; pointer-events: auto; touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none; }
+.away .arc-grip { pointer-events: none; cursor: grabbing; }
+.away::before { content: ''; position: absolute; left: 24%; right: 24%; bottom: -1%; height: 9%; border-radius: 50%; background: rgb(74 190 255 / 14%); box-shadow: 0 0 0 1.5px rgb(120 214 255 / 60%), 0 0 12px 2px rgb(74 160 255 / 40%); }
+#arc-sky { position: absolute; left: 0; top: 0; width: 100%; z-index: 55; overflow: hidden; pointer-events: none; }
+#arc.air { inset: auto; left: 0; top: 0; background: none; touch-action: none; cursor: grabbing; -webkit-user-select: none; user-select: none; } #arc.air::before { display: none; }
+#arc.air canvas { left: -50%; top: -75%; width: 200%; height: 245%; pointer-events: none; }
+
 /* top of the page. Phones and tablets: above "Local appliance experts", in the space that was empty there. Wide screens: on the word "better.", which moves nothing */
 .arc-slot-home { width: 108px; height: 108px; margin: -44px 0 2px; }
 @media (max-width: 639px) { .arc-slot-home { margin-top: -66px; } }
@@ -20,12 +28,12 @@
 @media (max-width: 359px) { .arc-slot-home { left: -12px; } }
 @media (min-width: 1024px) { .arc-slot-home { position: absolute; left: calc(50% + min(15.4vw, 206px) - 58px); top: 0; width: 116px; height: 116px; margin: 0; } }
 
-/* opened service card: beside "Request a repair", clear of the WhatsApp button */
-.rz-service-details { position: relative; }
+/* service card: beside "Request a repair", clear of the WhatsApp button. On phones a closed card keeps its place in the lower right corner, only while ARC is there */
 .rz-service-details .rz-service-description { margin-bottom: 36px; }      /* two names, so it holds whichever stylesheet loads first */
-.arc-slot-service { position: absolute; left: 132px; bottom: -4px; width: 92px; height: 92px; }
+.arc-slot.arc-slot-service { position: absolute; left: 164px; bottom: 28px; width: 92px; height: 92px; }
 .arc-slot-service .arc-think { top: 10px; right: calc(100% - 6px); }
-@media (max-width: 767px) { .arc-slot-service { left: 122px; bottom: 0; } .rz-service-details .rz-service-description { margin-bottom: 48px; } }
+@media (max-width: 767px) { .arc-slot.arc-slot-service { left: 146px; bottom: 16px; } .rz-service-details .rz-service-description { margin-bottom: 48px; }
+  .rz-service-card:not([data-expanded='true']) .arc-slot-service { display: none; left: auto; right: 14px; bottom: 8px; width: 76px; height: 76px; } .rz-service-card:not([data-expanded='true']) .arc-slot-service.here { display: block; } }
 
 /* an opened question: the answer's text flows round ARC. Without arc.js there is no gap */
 .arc-slot-answer { display: none; }
