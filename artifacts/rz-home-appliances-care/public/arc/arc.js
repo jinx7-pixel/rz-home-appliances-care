@@ -1,0 +1,195 @@
+// ARC, the RZ Fixer robot, as the website's helper. One canvas, one small model, that moves to the empty ".arc-slot" in view:
+// top of the page: waves and says hello | an opened service card: thinks about that appliance | an opened question: thinks, then points at the answer |
+// the booking form: thinks when an appliance is picked, cheers when the request is in | the "site is offline" screen: sleeps.
+// ARC only listens to the page. It never changes a value, a link or the sending of the form, and the page works the same without this file.
+// Raw WebGL2, no library. Loaded after the page; until it is ready, or where 3D can't run, a still picture stands in.
+{
+const here = document.currentScript.src.replace(/[^/]*$/, ''), {sin, cos, abs, exp, min, max, hypot, PI} = Math;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const make = (tag, cls, inside) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...inside || []); return e; };
+const cv = make('canvas'), img = make('img'), box = make('div', '', [img, cv]), think = make('span', 'arc-think'), hi = make('span', 'arc-hello'), zz = make('span', 'arc-zz', ['z', 'z', 'Z'].map(z => make('i', '', [z])));
+document.documentElement.dataset.arc = 'on'; box.id = 'arc'; cv.hidden = true; img.alt = ''; img.width = img.height = 250; hi.innerHTML = 'Hi! I’m ARC.<br>Need a repair?';
+
+// ---------- the faces, in the model's own units
+const EX = .325, EY = 2.100, BLUE = '#66cfff', AMBER = '#ff941c', FX0 = -.68, FY0 = 1.66, FW = 1.36, FH = .90;
+function paintFace(name) {
+  const c = document.createElement('canvas'); c.width = 544; c.height = 360; const g = c.getContext('2d'); g.setTransform(400, 0, 0, -400, -FX0 * 400, (FY0 + FH) * 400);
+  const oval = (color, x, y, a, b, t = 0) => { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, a, b, t, 0, 7); g.fill(); };
+  const moon = (x, y, s, color) => { g.fillStyle = g.strokeStyle = color; g.lineWidth = .026 * s; g.lineJoin = 'round'; g.beginPath(); g.moveTo(x - .148 * s, y - .062 * s); g.bezierCurveTo(x - .095 * s, y + .108 * s, x + .095 * s, y + .108 * s, x + .148 * s, y - .062 * s); g.bezierCurveTo(x + .085 * s, y + .030 * s, x - .085 * s, y + .030 * s, x - .148 * s, y - .062 * s); g.closePath(); g.fill(); g.stroke(); };
+  for (const s of [-1, 1]) { const x = s * EX;
+    if (name === 'think') { oval(BLUE, x + .045, EY + .045, .100, .112); oval('rgba(215,245,255,.75)', x + .065, EY + .075, .045, .050); }      // looking up at the thought; big round eyes read better at this size
+    else if (name === 'sleep') { g.strokeStyle = BLUE; g.lineWidth = .046; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - .125, EY + .004); g.quadraticCurveTo(x, EY - .085, x + .125, EY + .004); g.stroke(); }
+    else { const k = name === 'excited' ? 1.12 : 1.04, y = EY + (name === 'excited' ? .035 : .01); moon(x, y, k, BLUE); for (const q of [.92, .85, .78, .70, .62]) moon(x, y + (1 - q) * .05, k * q, 'rgba(205,242,255,.26)'); }
+    oval(AMBER, s * .478, 1.925, .060, .036, s * .38); }
+  if (name === 'excited') { g.fillStyle = '#ff6a42'; g.beginPath(); g.moveTo(-.125, 1.955); g.quadraticCurveTo(0, 1.925, .125, 1.955); g.bezierCurveTo(.120, 1.800, -.120, 1.800, -.125, 1.955); g.fill(); }
+  return c;
+}
+function paintRZ() { // the letters on the chest, drawn as strokes so that no font is needed
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), k = 256 / .56; g.setTransform(k, 0, 0, -k, .28 * k, 1.56 * k); g.beginPath(); g.rect(-.28, 1.217, .56, .163); g.clip(); g.transform(1, 0, .20, 1, -.264, 0);
+  g.strokeStyle = BLUE; g.lineWidth = .040; g.miterLimit = 3; const line = (...p) => { g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
+  line([-.112, 1.205], [-.112, 1.362], [-.060, 1.362]); line([-.112, 1.292], [-.060, 1.292]); line([-.076, 1.302], [-.024, 1.205]); line([.030, 1.362], [.122, 1.362], [.036, 1.235], [.134, 1.235]); g.beginPath(); g.arc(-.062, 1.327, .035, -PI / 2, PI / 2); g.stroke(); return c;
+}
+
+// ---------- the surface, as on ARC's own page. The material number travels with each corner:
+// 0 white armour, 1 dark armour, 2 scarf, 3 orange light, 4 cyan light, 5 face glass, 6 chest glass, 7 cape, 8 crystal, 9 crystal edge, 10 orange trim, 11 dark joints
+const VERT = `
+attribute vec3 position, normal; attribute vec2 am; uniform mat4 model; uniform float flip, squash; uniform vec3 flow, cam; uniform float legs, sit; uniform vec4 lens; varying vec3 vP, vN, vW; varying float vA, vM;
+void main(){ vec3 p=position*3.2, n=normal; p.x*=flip; n.x*=flip; vP=p; vA=am.x; vM=floor(am.y*255.+.5);
+  if(flow.z>0.){ float k=clamp((1.5-p.y)/1.1,0.,1.); k*=k; p.x+=flow.x*k; p.z+=(flow.y+sin(p.x*5.+flow.z*2.1-p.y*3.)*.022)*k; }     // the cape swings from the collar
+  if(legs>.5){ float a=sit*1.32*(1.-smoothstep(.60,.90,p.y)), c=cos(a), s=sin(a); vec2 q=p.yz-vec2(.78,.02); p.yz=vec2(.78,.02)+vec2(q.x*c+q.y*s,q.y*c-q.x*s); n.yz=vec2(n.y*c+n.z*s,n.z*c-n.y*s); }      // sitting: the legs turn forward at the hip
+  vec4 w=model*vec4(p,1.); w.y*=1.-squash; w.xz*=1.+squash*.4; vW=w.xyz; vN=mat3(model)*n;
+  vec3 r=w.xyz-cam, e=vec3(r.x,r.y*lens.y-r.z*lens.x,r.y*lens.x+r.z*lens.y); gl_Position=vec4(e.x*lens.z,e.y*lens.w,-e.z*1.0408-1.0204,-e.z); }`;
+const FRAG = `
+precision highp float; varying vec3 vP, vN, vW; varying float vA, vM; uniform sampler2D face, rz; uniform float lid, lift, pulse; uniform vec3 cam;
+vec4 part(vec2 p,vec2 c,vec2 h,float k){ vec2 d=p-c; d.y/=max(k,.05); if(abs(d.x)>h.x||d.y>h.y||d.y<-.13) return vec4(0.); vec2 q=c+d; return texture2D(face,vec2((q.x-(${FX0}))/${FW},(q.y-${FY0})/${FH.toFixed(2)})); }
+vec3 lin(vec3 c){ return c*c*(c*.25+.75); }
+vec3 eye(vec2 p,vec2 c,float up){ vec4 e=part(p,c+vec2(0.,up*.6),vec2(.23,.20),max(lid,.24)); vec2 d=p-c-vec2(0.,up-.010); d.y-=d.x*d.x*1.7-.018; float s=smoothstep(.16,.44,lid);      // closed: one soft line, a little curved, always thick enough to see
+  return mix(vec3(.52,.88,1.)*(1.-smoothstep(.024,.036,length(vec2(max(abs(d.x)-.118,0.),d.y)))),e.rgb,s); }
+vec3 room(vec3 r){ vec3 c=mix(vec3(.012,.018,.050),vec3(.050,.070,.150),smoothstep(-.6,.7,r.y));                                       // what the gloss reflects
+  c+=vec3(1.05,1.02,1.15)*smoothstep(.58,.80,r.y)*smoothstep(-.75,-.05,r.z+r.y*.5)*.95; c+=vec3(.30,.50,1.)*smoothstep(.10,.0,abs(abs(r.x)-.86))*smoothstep(-.55,.1,r.y)*smoothstep(.95,.5,r.y)*.80;
+  c+=vec3(1.,.48,.14)*smoothstep(.22,.0,abs(r.y+.42))*smoothstep(.2,.8,r.x)*.45; return c; }
+void main(){
+  float m=floor(vM+.5); vec3 n=normalize(vN), v=normalize(cam-vW); float nv=clamp(dot(n,v),0.,1.); vec3 glow=vec3(0.), base=vec3(.70,.67,.76); float coat=.9, f0=.045;
+  if(m==1.){ base=vec3(.034,.034,.050); coat=.75; f0=.06; } else if(m==2.){ base=vec3(.040,.036,.044); coat=.10; } else if(m==11.){ base=vec3(.018,.018,.026); coat=.42; }
+  else if(m==3.){ base=vec3(.10,.03,.004); glow=vec3(1.05,.385,.020)*(.90+.10*pulse)*(.48+.40*nv); coat=.3; }
+  else if(m==4.){ base=vec3(.01,.05,.08); glow=vec3(.075,.52,1.02)*(.95+.12*pulse); coat=.3; }
+  else if(m==10.){ base=vec3(.42,.135,.010); glow=vec3(1.,.345,.020)*.62; coat=.2; }
+  else if(m==5.||m==6.){ base=vec3(.0015,.002,.004); coat=.30; }
+  else if(m==7.){ base=vec3(.034,.030,.042); coat=.05; }
+  if(m==5.){ vec2 p=vP.xy; vec4 e=vec4(eye(p,vec2(-${EX},${EY.toFixed(3)}),lift)+eye(p,vec2(${EX},${EY.toFixed(3)}),lift),1.); if(p.y<1.967) e=texture2D(face,vec2((p.x-(${FX0}))/${FW},(p.y-${FY0})/${FH.toFixed(2)})); glow=lin(e.rgb)*1.2+vec3(.0,.006,.018)*smoothstep(2.0,1.70,p.y); }
+  if(m==6.){ vec4 e=texture2D(rz,vec2((vP.x+.28)/.56,(vP.y-1.)/.56)); glow=lin(e.rgb)*(1.2+.12*pulse)+vec3(.0,.035,.075)*smoothstep(.22,.0,length((vP.xy-vec2(0.,1.30))*vec2(1.,1.3))); }
+  if(m==8.||m==9.){ vec3 q=vec3(abs(vP.x),vP.yz); float t=clamp(dot(q-vec3(.80,2.36,-.46),vec3(.375,.44,-.70))/.80,0.,1.); vec3 c=mix(vec3(.62,.60,.86),vec3(.030,.42,.96),smoothstep(.05,.42,t)); c=mix(c,vec3(.06,.46,1.),smoothstep(.0,.10,2.33-q.y));
+    if(m==9.) c=vec3(.42,.80,1.)*1.12; glow=c*(.72+.10*pulse); base=vec3(.05,.25,.4); coat=.8; }
+  float ao=vA, up=n.y*.5+.5; vec3 L=normalize(vec3(-.32,.72,.62)); float d=clamp((dot(n,L)+.30)/1.30,0.,1.); d*=d;
+  vec3 col=base*(mix(vec3(.085,.070,.170),vec3(.27,.28,.43),up)*mix(.10,1.,ao)+vec3(.90,.84,.86)*d*mix(.18,1.,smoothstep(.15,.80,ao)));
+  col+=base*vec3(1.,.42,.16)*clamp(dot(n,normalize(vec3(.62,-.42,.42))),0.,1.)*ao*.62; col+=base*vec3(.28,.30,1.)*(clamp(dot(n,normalize(vec3(-.8,-.1,-.5))),0.,1.)*.42+clamp(-n.y,0.,1.)*exp(-vW.y*1.6)*.9)*ao;
+  float fr=f0+(1.-f0)*pow(1.-nv,5.); vec3 r=reflect(-v,n); float open=mix(.12,1.,smoothstep(.2,.8,ao)); col+=room(r)*fr*coat*open*2.1+vec3(1.,.98,1.)*pow(max(dot(r,L),0.),m==0.?90.:140.)*coat*open*(m==0.?.55:.40);
+  col+=mix(vec3(.13,.55,1.),vec3(.45,.34,1.),smoothstep(-.3,.6,vW.x))*pow(1.-nv,3.2)*(m==0.?1.35:(m==7.||m==2.?.30:(m==11.?1.1:.60)))*mix(.15,1.,ao);      // lit edges, blue to the site's violet
+  col+=glow; col=col*(1.+col*.10)/(1.+col*.30); gl_FragColor=vec4(pow(max(col*1.15,0.),vec3(1./2.2)),1.); }`;
+
+// ---------- small matrix and turn helpers (column order, as WebGL wants; a turn is x y z w)
+const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; }, all = (...m) => m.reduce(mul);
+const move = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
+const mat = ([x, y, z, w]) => [1 - 2 * (y * y + z * z), 2 * (x * y + z * w), 2 * (x * z - y * w), 0, 2 * (x * y - z * w), 1 - 2 * (x * x + z * z), 2 * (y * z + x * w), 0, 2 * (x * z + y * w), 2 * (y * z - x * w), 1 - 2 * (x * x + y * y), 0, 0, 0, 0, 1];
+const unit = (v) => { const l = hypot(...v) || 1; return v.map(x => x / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sub = (a, b) => a.map((v, i) => v - b[i]);
+const qmul = ([a, b, c, d], [e, f, g, h]) => [a * h + d * e + b * g - c * f, b * h + d * f + c * e - a * g, c * h + d * g + a * f - b * e, d * h - a * e - b * f - c * g], inv = ([x, y, z, w]) => [-x, -y, -z, w], about = (i, a) => { const q = [0, 0, 0, cos(a / 2)]; q[i] = sin(a / 2); return q; };
+const between = (a, b) => unit([...cross(a, b), a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + 1]);
+function basis(d, n) { const x = unit(d), z = unit(cross(x, n)), y = cross(z, x), t = x[0] + y[1] + z[2]; // the turn that brings the axes to x, y, z
+  if (t > 0) { const s = .5 / Math.sqrt(t + 1); return [(y[2] - z[1]) * s, (z[0] - x[2]) * s, (x[1] - y[0]) * s, .25 / s]; }
+  if (x[0] > y[1] && x[0] > z[2]) { const s = 2 * Math.sqrt(1 + x[0] - y[1] - z[2]); return [.25 * s, (y[0] + x[1]) / s, (z[0] + x[2]) / s, (y[2] - z[1]) / s]; }
+  if (y[1] > z[2]) { const s = 2 * Math.sqrt(1 + y[1] - x[0] - z[2]); return [(y[0] + x[1]) / s, .25 * s, (z[1] + y[2]) / s, (z[0] - x[2]) / s]; }
+  const s = 2 * Math.sqrt(1 + z[2] - x[0] - y[1]); return [(z[0] + x[2]) / s, (z[1] + y[2]) / s, .25 * s, (x[1] - y[0]) / s]; }
+const glide = (a, b, k) => { const s = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -1 : 1; return unit(a.map((v, i) => v + (b[i] * s - v) * k)); };
+
+// ---------- model
+const NECK = 1.62, HALF = 1.62, DIST = 9, LEAN = 4 * PI / 180, MID = 1.50, cam = [0, MID + sin(LEAN) * DIST, cos(LEAN) * DIST];      // the picture shows HALF units up, down, left and right of MID
+let G = null, U = {}, parts = {}, tex = {}, mesh = null, SH, EL, WR, up0, fo0, POSE;
+function setup() {
+  G = cv.getContext('webgl2', {alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power'}); if (!G) return false;
+  const p = G.createProgram(); for (const [t, s] of [[G.VERTEX_SHADER, VERT], [G.FRAGMENT_SHADER, FRAG]]) { const h = G.createShader(t); G.shaderSource(h, s); G.compileShader(h); G.attachShader(p, h); }
+  ['position', 'normal', 'am'].forEach((n, i) => G.bindAttribLocation(p, i, n)); G.linkProgram(p); if (!G.getProgramParameter(p, G.LINK_STATUS)) throw new Error('ARC shader ' + G.getProgramInfoLog(p)); G.useProgram(p);
+  for (const n of ['model', 'flip', 'squash', 'flow', 'legs', 'sit', 'cam', 'lens', 'face', 'rz', 'lid', 'lift', 'pulse']) U[n] = G.getUniformLocation(p, n);
+  for (const k of ['head', 'body', 'cape', 'upper', 'fore']) { const m = mesh[k], bin = Uint8Array.from(atob(m.b), c => c.charCodeAt(0)), v = m.v, vao = G.createVertexArray(); G.bindVertexArray(vao); G.bindBuffer(G.ARRAY_BUFFER, G.createBuffer()); G.bufferData(G.ARRAY_BUFFER, bin.subarray(0, v * 11), G.STATIC_DRAW);
+    [[3, G.SHORT, 0], [3, G.BYTE, 6], [2, G.UNSIGNED_BYTE, 9]].forEach(([n, type, at], i) => { G.vertexAttribPointer(i, n, type, true, 0, v * at); G.enableVertexAttribArray(i); });
+    G.bindBuffer(G.ELEMENT_ARRAY_BUFFER, G.createBuffer()); G.bufferData(G.ELEMENT_ARRAY_BUFFER, bin.subarray(v * 11 + v % 2), G.STATIC_DRAW); parts[k] = {vao, n: m.t * 3}; }
+  G.pixelStorei(G.UNPACK_FLIP_Y_WEBGL, true); G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+  const put = (src) => { const t = G.createTexture(); G.bindTexture(G.TEXTURE_2D, t); G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, src); G.generateMipmap(G.TEXTURE_2D); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MIN_FILTER, G.LINEAR_MIPMAP_LINEAR); for (const w of [G.TEXTURE_WRAP_S, G.TEXTURE_WRAP_T]) G.texParameteri(G.TEXTURE_2D, w, G.CLAMP_TO_EDGE); return t; };
+  for (const k of ['happy', 'think', 'excited', 'sleep']) tex[k] = put(paintFace(k)); G.activeTexture(G.TEXTURE1); put(paintRZ()); G.activeTexture(G.TEXTURE0); G.uniform1i(U.face, 0); G.uniform1i(U.rz, 1);
+  G.enable(G.DEPTH_TEST); G.enable(G.CULL_FACE); G.clearColor(0, 0, 0, 0);
+  const J = mesh.joints; SH = J.sh; EL = J.el; WR = J.wr; up0 = unit(sub(EL, SH)); fo0 = inv(basis(sub(WR, EL), [-1, -.1, 0]));
+  // a pose: which way the upper arm points, which way the forearm points, which way the palm looks (for the arm on the right of the picture)
+  POSE = (u, f, n) => { const a = between(up0, unit(u)); return [a, qmul(inv(a), qmul(basis(f, n), fo0))]; }; return true;
+}
+
+// ---------- state: every number eases towards what ARC is doing now
+let act = null, face = 'happy', lid = 1, clock = 0, wave = 0, hop = 0, hopV = 0, sq = 0, sqV = 0, sway = 0, tilt = 0, nod = 0, turn = 0; const REST = [[0, 0, 0, 1], [0, 0, 0, 1]], arms = [1, -1].map(s => ({s, a: REST[0], b: REST[1]}));
+// the eyelids: "swap" shuts and opens the eyes when the face changes, "shut" is how many seconds a blink has been going (-1: none). Each has its own clock, so neither can cut the other short
+let swap = 1, shut = -1, next = 2, twin = false; const soft = (x) => { x = max(0, min(1, x)); return x * x * (3 - 2 * x); };
+const blinkLid = () => shut < 0 ? 1 : shut < .09 ? 1 - soft(shut / .09) : shut < .14 ? 0 : soft((shut - .14) / .14);      // down, a moment closed, up
+const base = () => spot?.dataset.arc === 'offline' ? 'sleep' : 'happy', faceOf = (k) => k === 'point' || k === 'awake' ? 'happy' : k;
+const want = () => act?.k || base(), busy = () => !!act || wave > 0 || hop > 0 || lid < 1 || shut >= 0 || face !== faceOf(want()) || settle > 0; let settle = 0;
+function step(real) {
+  const dt = min(.05, real), go = (a, b, k) => calm ? b : a + (b - a) * (1 - exp(-dt * k)), k = want(), m = calm ? 0 : 1; clock += dt; wave = max(0, wave - real); settle = max(0, settle - real); if (act && (act.left -= real) <= 0) done();
+  for (const a of arms) { let p = REST, q = 9; const right = a.s > 0;
+    if (wave > 0) { if (right) { const r = sin(clock * 11) * m; p = POSE([.97, .06, .22], [.52 + r * .30, .84 - r * .14, .16], [-.10, 0, 1]); q = 13; } }
+    else if (k === 'excited') { const r = sin(clock * 13 + a.s) * m; p = POSE([.93, .10, .28], [.52 + r * .10, .84, .16], [-.1, 0, 1]); q = 12; }
+    else if (k === 'point' && !right) p = POSE([.96, -.16 + sin(clock * 5) * .05 * m, .30], [.97, -.04 + sin(clock * 5) * .08 * m, .16], [0, .3, 1]);
+    else if (k === 'sleep') p = POSE([.50, -.80, .34], [-.10, -.62, .78], [-1, .1, 0]);
+    else if (k === 'think' && right) p = POSE([0, -.25, .97], [-.42, .60, .68], [-.35, .1, -1]);
+    const w = calm ? 1 : 1 - exp(-dt * q); a.a = glide(a.a, p[0], w); a.b = glide(a.b, p[1], w); }
+  tilt = go(tilt, k === 'sleep' ? .16 : k === 'think' ? .09 : k === 'point' ? -.05 : wave > 0 ? .05 : 0, 5); nod = go(nod, k === 'sleep' ? .24 : k === 'think' ? -.05 : 0, k === 'sleep' ? 2.5 : 5); turn = go(turn, k === 'sleep' ? .05 : k === 'think' || k === 'point' ? -.20 : spot?.dataset.look === 'left' ? -.16 : 0, 5); sway = go(sway, k === 'excited' ? sin(clock * 9) * .09 : 0, 6);
+  const f = faceOf(k); if (f !== face && shut >= 0) { if (shut >= .09 && shut < .14) face = f; }      // a face change during a blink happens while the eyes are closed
+  else if (f !== face) { swap -= dt * 11; if (swap <= 0 || calm) { face = f; swap = calm ? 1 : 0; } } else swap = min(1, swap + dt * 8);
+  if (shut >= 0) { shut += dt; if (shut >= .28) { shut = -1; twin = !twin && Math.random() < .15; next = twin ? .12 : 2 + Math.random() * 3.2; } }      // a slow phone gets a slower blink, never a skipped one
+  else if (!calm && face !== 'sleep' && (next -= dt) <= 0 && swap === 1) shut = 0;
+  lid = min(soft(swap), blinkLid());
+  if (calm) return;
+  if (hop > 0 || hopV > 0) { hopV -= 9 * dt; hop += hopV * dt; if (hop <= 0) { hop = 0; sqV += min(1.8, -hopV * 1.2); hopV = k === 'excited' && act?.left > .5 ? 1.25 : 0; } }
+  for (let i = 0; i < 2; i++) { sqV += (-sq * 190 - sqV * 13) * dt / 2; sq += sqV * dt / 2; }
+}
+function draw() {
+  const m = calm ? 0 : 1, t = clock, sit = spot?.dataset.arc === 'offline' ? 1 : 0, yaw = turn * .5 + sin(t * .6) * .06 * m * (1 - sit) + sit * .42;
+  const root = all(move(0, max(0, hop) - sit * .36, 0), mat(about(1, yaw)), mat(about(0, sit * sin(t * 1.3) * .012 * m)));
+  const head = all(root, move(0, NECK, 0), mat(about(0, nod + sin(t * 1.15) * .012 * m)), mat(about(1, turn - sit * .20 + sin(t * .7) * .03 * m)), mat(about(2, tilt + sin(t * .9) * .012 * m - sway)), move(0, -NECK, 0));
+  G.viewport(0, 0, cv.width, cv.height); G.clear(G.COLOR_BUFFER_BIT | G.DEPTH_BUFFER_BIT); G.bindTexture(G.TEXTURE_2D, tex[face]);
+  G.uniform3fv(U.cam, cam); G.uniform4f(U.lens, sin(LEAN), cos(LEAN), DIST / HALF * cv.height / cv.width, DIST / HALF); G.uniform1f(U.lid, lid); G.uniform1f(U.lift, face === 'excited' ? .025 : 0); G.uniform1f(U.pulse, calm ? .5 : sin(t * 2.4) * .5 + .5); G.uniform1f(U.squash, max(-.06, min(.10, sq * .09 + sin(t * 2.1) * .004 * m)));
+  G.uniform1f(U.sit, sit);
+  const part = (k, s, model) => { G.uniform1f(U.flip, s); G.uniform1f(U.legs, k === 'body' ? 1 : 0); G.frontFace(s > 0 ? G.CCW : G.CW); G.uniformMatrix4fv(U.model, false, model); G.bindVertexArray(parts[k].vao); G.drawElements(G.TRIANGLES, parts[k].n, G.UNSIGNED_SHORT, 0); };
+  for (const {s, a, b} of arms) { const M = ([x, y, z]) => [x * s, y, z], [sx, sy, sz] = M(SH), [ex, ey, ez] = M(EL), side = ([x, y, z, w]) => mat([x, y * s, z * s, w]);
+    G.uniform3f(U.flow, 0, 0, 0); part('head', s, head); part('body', s, root); const shoulder = all(root, move(sx, sy, sz), side(a), mat(about(2, s * sin(t * 1.7) * .014 * m))); part('upper', s, mul(shoulder, move(-sx, -sy, -sz))); part('fore', s, all(shoulder, move(ex - sx, ey - sy, ez - sz), side(b), move(-ex, -ey, -ez)));
+    G.uniform3f(U.flow, sway * .8 + sin(t * 1.3) * .012 * m, hopV * .03 + sin(t * 1.7) * .012 * m, m ? t + .001 : .001); part('cape', s, root); }
+}
+
+// ---------- drawing only while ARC is on screen, and standing still while the customer types
+let raf = 0, nap = 0, last = 0, seen = false, dpr = min(devicePixelRatio || 1, 2.5), slow = 0;
+const typing = () => { const e = document.activeElement; return !!e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName); };
+function size() { const w = Math.round(box.clientWidth * dpr); if (w && cv.width !== w) cv.width = cv.height = w; if (G && w) draw(); }
+function tick(t) { raf = 0; const gap = t - last, b = busy(); if (gap >= (b ? 12 : 30)) { last = t; step(gap / 1000); draw(); mood(); if (gap > 45 && gap < 400 && dpr > 1.25 && ++slow > 40) { slow = 0; dpr = max(1.25, dpr - .5); size(); } }
+  if (!busy() && (calm || typing())) { if (!calm) nap = setTimeout(() => { shut = 0; play(); }, max(50, next * 1000)); return; } raf = requestAnimationFrame(tick); }
+function play() { clearTimeout(nap); if (!seen || !G || document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
+function mood() { const k = (wave > 0 && !act) || act?.k === 'awake' ? 'hello' : want(); if (box.dataset.mood !== k) box.dataset.mood = k; if (cv.hidden) { const src = here + k + '.webp'; if (img.src !== src) img.src = src; } }
+function begin() { try { if (!setup()) { G = null; return; } cv.hidden = false; img.hidden = true; size(); play(); } catch (e) { console.warn(e); fail(); } }
+function fail() { G = null; play(); cv.hidden = true; img.hidden = false; mood(); }
+cv.addEventListener('webglcontextlost', e => { e.preventDefault(); fail(); }); cv.addEventListener('webglcontextrestored', begin);
+document.addEventListener('visibilitychange', play); document.addEventListener('focusout', () => setTimeout(play, 50));
+new IntersectionObserver(es => { seen = es[es.length - 1].isIntersecting; play(); }).observe(box);
+
+// ---------- what ARC does
+let timer = 0, talk = 0, then = null;
+function done() { act = null; clearTimeout(timer); think.classList.remove('on'); settle = .8; const f = then; then = null; f?.(); mood(); watch(); }
+function start(k, secs, after) { clearTimeout(timer); then = after; act = {k, left: secs}; wave = 0; mood(); if (!G) timer = setTimeout(done, secs * 1000); play(); }      // without 3D the picture changes on a clock of its own
+function greet(secs = 2.4) { wave = secs; settle = secs + .8; if (!calm) hopV = 1.2; mood(); if (!G) { clearTimeout(timer); timer = setTimeout(() => { wave = 0; mood(); }, secs * 1000); } play(); }
+function hello() { if (spot?.dataset.arc !== 'home') return; clearTimeout(talk); hi.classList.add('on'); talk = setTimeout(() => hi.classList.remove('on'), 5200); greet(); }
+const icons = {wash: 1, fridge: 2, refrig: 2, ac: 3, micro: 4, tv: 5, led: 5}, iconFor = (name) => { const n = name.toLowerCase(), k = Object.keys(icons).find(k => n.startsWith(k)); return k && document.querySelector(`.rz-service-card:nth-child(${icons[k]}) .rz-service-icon svg`)?.cloneNode(true); };
+function ponder(name) { const i = iconFor(name); think.replaceChildren(...i ? [i] : []); think.classList.toggle('on', !!i); start('think', 3); }
+function cheer() { if (!calm) hopV = 1.4; start('excited', 3.2, () => greet(1.8)); }
+box.addEventListener('click', () => { next = min(next, .3); const at = spot?.dataset.arc; if (at === 'home') hello(); else if (at === 'offline') { if (!act) { start('awake', 3); wave = 2.4; } } else if (!act) greet(); });
+
+// ---------- where ARC is: the empty slot in view
+let spot = null, moving = 0, chosen = null; const slots = () => [...document.querySelectorAll('.arc-slot')];
+const fits = (s) => { if (!s || !s.isConnected || !s.offsetHeight) return false; const r = s.getBoundingClientRect(); return r.top > 40 && r.bottom < innerHeight + 20; };
+function place(s) { zz.remove(); spot = s; box.classList.remove('off'); s.append(box, think); if (s.dataset.arc === 'home') s.append(hi); if (s.dataset.arc === 'offline') s.append(zz); size(); play(); }
+function go(s, after) { if (s === spot && box.isConnected && !moving) return after?.(); clearTimeout(moving); clearTimeout(talk); hi.classList.remove('on'); think.classList.remove('on'); act = null; then = null; wave = 0; clearTimeout(timer); mood();
+  const swap = () => { place(s); box.classList.add('off'); moving = setTimeout(() => { moving = 0; box.classList.remove('off'); if (!calm) sqV = 1.6; settle = .8; mood(); play(); after?.(); }, 40); }; box.classList.add('off'); moving = setTimeout(swap, spot && fits(spot) && !calm ? 150 : 0); }
+function choose() {                                          // stay while the place is in view; the booking form comes before the top of the page
+  const seenNow = slots().filter(fits), kind = fits(spot) ? spot.dataset.arc : ''; if (fits(chosen)) return chosen;
+  if (kind && kind !== 'home') return spot; if (kind) return seenNow.find(s => s.dataset.arc === 'booking') || spot; return seenNow[0]; }
+let queued = 0; const watch = () => { queued ||= requestAnimationFrame(() => { queued = 0; if (moving) return; const s = choose(); if (s && s !== spot) go(s); }); };
+addEventListener('scroll', watch, {passive: true}); addEventListener('resize', () => { if (spot) { size(); watch(); } });
+
+// ---------- listening to the page
+const later = (f) => setTimeout(f, 30);                       // the page's own code has finished with the tap by then
+document.addEventListener('click', e => { const card = e.target.closest?.('.rz-service-card'); if (!card || box.contains(e.target) || e.target.closest('a')) return;
+  later(() => { const s = card.querySelector('.arc-slot'); if (s?.offsetHeight) { chosen = s; go(s, () => ponder(card.querySelector('.rz-service-title').textContent.trim())); } else { chosen = null; watch(); } }); });
+document.addEventListener('click', e => { const item = e.target.closest?.('.rz-faq-question')?.closest('.rz-faq-item'); if (!item) return;
+  later(() => { const s = item.querySelector('[data-state=open] .arc-slot') || (item.querySelector('.rz-faq-question[data-state=open]') && item.querySelector('.arc-slot')); if (s) { chosen = s; go(s, () => start('think', 1.5, () => start('point', 4.2))); } else { chosen = null; watch(); } }); });
+document.addEventListener('change', e => { if (e.target.name !== 'service' || !e.target.closest('.rz-booking-form')) return; const s = e.target.closest('.rz-booking-form').querySelector('.arc-slot'), name = e.target.value; if (s) later(() => go(s, () => ponder(name))); });
+let received = false; new MutationObserver(() => { const r = document.querySelector('.rz-booking-receipt'); if (!!r !== received) { received = !!r; const s = document.querySelector('.rz-booking-form .arc-slot'); if (r && s) later(() => go(s, cheer)); }
+  if (!spot || !spot.isConnected) { spot = null; act = null; then = null; wave = 0; think.classList.remove('on'); hi.classList.remove('on'); if (slots().length) first(); } }).observe(document.body, {childList: true, subtree: true});
+
+// ---------- start: first the page, then the model. Nothing here holds the page up
+let told = false; function first() { const s = choose() || slots()[0]; if (!s) return; settle = .8; place(s); mood(); if (ready && !told && s.dataset.arc === 'home') { told = true; setTimeout(hello, 700); } }
+let ready = false; first();
+new Promise((ok, no) => { const get = () => (window.requestIdleCallback || setTimeout)(() => { const t = document.createElement('script'); t.src = here + 'mesh.js'; t.onload = () => ok(window.arcMesh); t.onerror = () => no(new Error('ARC model')); document.head.append(t); }); document.readyState === 'complete' ? get() : addEventListener('load', get); })
+  .then(m => { mesh = m; begin(); }).catch(e => console.warn(e)).then(() => { ready = true; first(); });
+}

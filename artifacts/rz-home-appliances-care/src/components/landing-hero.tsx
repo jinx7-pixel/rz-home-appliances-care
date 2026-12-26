@@ -97,6 +97,7 @@ export function LandingHero() {
       <section className="rz-hero">
         <div className="rz-hero-dots" aria-hidden="true" />
         <div className="rz-hero-content">
+          <div className="arc-slot arc-slot-home" data-arc="home" aria-hidden="true" />
           <div className="rz-hero-badge rz-enter" data-testid="text-local-appliance-experts">
             <span aria-hidden="true"><ShieldCheck size={14} /></span>
             Local appliance experts

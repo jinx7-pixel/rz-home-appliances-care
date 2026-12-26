@@ -164,6 +164,7 @@ function WebsiteAvailabilityGate({ children }: { children: ReactNode }) {
     return (
       <main className="flex min-h-[100dvh] items-center justify-center bg-[hsl(210_40%_98%)] px-6 py-12 text-center">
         <section className="max-w-[560px] rounded-[2rem] border border-red-200 bg-white p-8 shadow-[0_24px_60px_-42px_hsl(215_53%_23%/0.55)] sm:p-12">
+          <div className="arc-slot arc-slot-offline" data-arc="offline" aria-hidden="true" />
           <p className="text-[0.7rem] font-extrabold uppercase tracking-[0.22em] text-red-700">Temporarily unavailable</p>
           <h1 className="mt-4 text-4xl font-extrabold tracking-[-0.06em] text-[hsl(215_32%_14%)] sm:text-5xl">Website is currently offline.</h1>
           <p className="mt-5 text-[0.98rem] leading-7 text-[hsl(215_20%_45%)]">

@@ -123,7 +123,7 @@ export function ContactSection() {
       </header>
 
       <form className="rz-booking-form" ref={formRef} onSubmit={handleSubmit} noValidate aria-label="Request a repair visit" data-testid="form-repair-request">
-        <div className="rz-booking-form-header"><h3 ref={headingRef} className="rz-booking-title" tabIndex={-1}>{receipt ? receipt.preview ? 'Preview complete' : 'Request received' : 'Request a visit'}</h3><p>{receipt ? 'Here are your visit details.' : 'We’ll confirm your preferred date and time.'}</p></div>
+        <div className="rz-booking-form-header"><h3 ref={headingRef} className="rz-booking-title" tabIndex={-1}>{receipt ? receipt.preview ? 'Preview complete' : 'Request received' : 'Request a visit'}</h3><p>{receipt ? 'Here are your visit details.' : 'We’ll confirm your preferred date and time.'}</p><div className="arc-slot arc-slot-booking" data-arc="booking" data-look="left" aria-hidden="true" /></div>
         {receipt ? <div className="rz-booking-receipt" data-testid="text-repair-request-success" role="status">
           <span className="rz-booking-success-icon"><Check size={26} aria-hidden="true" /></span>
           <h4>{receipt.preview ? 'This was a local preview.' : `Thanks, ${receipt.values.name.trim()}.`}</h4>

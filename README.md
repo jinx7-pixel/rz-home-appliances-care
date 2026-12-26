@@ -48,7 +48,7 @@ Live site: <https://rzfixer.in>
 | Language | TypeScript 5.9.3 |
 | Runtime | Node.js 24.15.0 (engines: `>=24.15.0 <25`) |
 | Package manager | pnpm 10.34.9 (workspace) |
-| Frontend | React 19.1.0, Vite 7.3.7, Tailwind CSS 4.1.14, Wouter 3.3.5, Radix UI, lucide-react, framer-motion, react-hook-form, date-fns, recharts, zod 4.6.6 |
+| Frontend | React 19.1.0, Vite 7.3.8, Tailwind CSS 4.1.14, Wouter 3.3.5, Radix UI, lucide-react, framer-motion, react-hook-form, date-fns, recharts, zod 4.6.6 |
 | Backend | Express 5.2.1, cookie-parser, cors, bcryptjs 2.4.3, nodemailer 10.1.4, pino 9.14.0 / pino-http 10.5.0 |
 | Database | PostgreSQL 16.15, Drizzle ORM 0.45.2, `pg` 8.23.0 |
 | API contract | OpenAPI (`lib/api-spec/openapi.yaml`) with Orval 8.34.0 generating the Zod validators and the React client |
