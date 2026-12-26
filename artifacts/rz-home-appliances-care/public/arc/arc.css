@@ -32,6 +32,7 @@
 .rz-service-details .rz-service-description { margin-bottom: 36px; }      /* two names, so it holds whichever stylesheet loads first */
 .arc-slot.arc-slot-service { position: absolute; left: 164px; bottom: 28px; width: 92px; height: 92px; }
 .arc-slot-service .arc-think { top: 10px; right: calc(100% - 6px); }
+.arc-slot.arc-slot-service.high { left: auto; right: 60px; top: 8px; bottom: auto; width: 76px; height: 76px; }      /* the box's lower part is below the screen */
 @media (max-width: 767px) { .arc-slot.arc-slot-service { left: 146px; bottom: 16px; } .rz-service-details .rz-service-description { margin-bottom: 48px; }
   .rz-service-card:not([data-expanded='true']) .arc-slot-service { display: none; left: auto; right: 14px; bottom: 8px; width: 76px; height: 76px; } .rz-service-card:not([data-expanded='true']) .arc-slot-service.here { display: block; } }
 
@@ -57,3 +58,10 @@
 @media (max-width: 359px) { .rz-booking-form-header { padding-right: 74px; } .arc-slot-booking { width: 86px; height: 86px; } }
 @media (prefers-reduced-motion: reduce) { .arc-zz i { animation: none; } #arc, .arc-hello, .arc-think { transition: none !important; } }
 @media (max-width: 359px) { .arc-slot-booking .arc-think { top: -37px; right: calc(100% - 24px); transform-origin: 90% 120%; } .arc-slot-booking .arc-think::after { right: -2px; bottom: -7px; } }
+
+/* the light page */
+:root[data-rz-theme='light'] :is(.arc-slot-home, .arc-slot-service, .arc-slot-answer, .arc-slot-booking) #arc { background: radial-gradient(closest-side, rgb(111 90 246 / 40%), rgb(111 90 246 / 20%) 55%, transparent) center 60% / 112% 92% no-repeat; }
+:root[data-rz-theme='light'] #arc.air { background: none; }
+:root[data-rz-theme='light'] #arc::before, :root[data-rz-theme='light'] .away::before { background: rgb(40 130 240 / 24%); box-shadow: 0 0 0 1.5px rgb(30 120 235 / 85%), 0 0 12px 2px rgb(60 130 255 / 38%); }
+:root[data-rz-theme='light'] .arc-hello { background: #5339d6; color: #fff; }
+:root[data-rz-theme='light'] .arc-think { border-color: #5339d6; background: #fff; color: #5339d6; } :root[data-rz-theme='light'] .arc-think::after { background: #5339d6; }
