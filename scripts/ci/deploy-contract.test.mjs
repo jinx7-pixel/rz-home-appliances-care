@@ -39,6 +39,16 @@ const findBash = () => {
 const posixPath = (relative) =>
   fileURLToPath(new URL(`../../${relative}`, import.meta.url)).replace(/\\/g, "/");
 
+test("a returning visitor gets ARC's current files", async () => {
+  assert.match(
+    containerNginx,
+    /location \^~ \/arc\/ \{[^}]*Cache-Control "no-cache"/,
+    "without it browsers keep an old copy for hours or days after a release",
+  );
+  const viteConfig = await read("artifacts/rz-home-appliances-care/vite.config.ts");
+  assert.match(viteConfig, /arcVersions\(\),/, "the links in index.html need the fingerprint");
+});
+
 test("the container Nginx never derives the forwarded scheme from $scheme", () => {
   // $scheme inside the container is always http, which made the API compute an
   // http:// request origin and reject every admin mutation with 403.
