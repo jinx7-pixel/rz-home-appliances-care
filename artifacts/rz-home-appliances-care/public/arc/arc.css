@@ -6,6 +6,13 @@
 #arc img, #arc canvas { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; }
 #arc [hidden] { display: none; }
 
+/* once a visit ARC comes up out of the ring: --wide is how far the ring has widened, --open how far its middle is open, --beam the light, --lift how far the ring is raised so that the feet on it stay in the picture (all set by arc.js) */
+#arc.wait img { visibility: hidden; }
+#arc.door::before, .arc-gate { left: calc(24% - 14% * var(--wide)); right: calc(24% - 14% * var(--wide)); bottom: calc(-1% + 1.5% * var(--wide) + var(--lift)); height: calc(9% + 3% * var(--wide)); }
+.arc-gate { position: absolute; border-radius: 50%; background: radial-gradient(closest-side, #04102e 30%, #0a3a86 78%, #39b4ff); transform: scale(var(--open)); }
+.arc-beam { position: absolute; left: calc(20% - 14% * var(--wide)); right: calc(20% - 14% * var(--wide)); bottom: calc(3% + 1.5% * var(--wide) + var(--lift)); height: 88%; opacity: var(--beam); transform: scaleY(var(--beam)); transform-origin: 50% 100%; background: linear-gradient(to top, rgb(84 190 255 / 62%), rgb(84 170 255 / 20%) 45%, transparent 92%); clip-path: polygon(5% 100%, 95% 100%, 100% 0, 0 0); -webkit-mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); mask: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent); }
+#arc.door img { transform-origin: 50% 96%; }
+
 /* what ARC says at the top, and the appliance ARC is thinking about */
 .arc-hello { position: absolute; left: calc(100% - 12px); top: 12%; padding: 7px 12px; border-radius: 14px 14px 14px 3px; background: #ded8ff; color: #1d1638; font-size: 13px; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; text-align: left; white-space: nowrap; opacity: 0; transform: scale(.6); transform-origin: 0 100%; transition: .25s cubic-bezier(.3, 1.4, .6, 1); }
 .arc-hello.on, .arc-think.on { opacity: 1; transform: none; }
@@ -63,5 +70,6 @@
 :root[data-rz-theme='light'] :is(.arc-slot-home, .arc-slot-service, .arc-slot-answer, .arc-slot-booking) #arc { background: radial-gradient(closest-side, rgb(111 90 246 / 40%), rgb(111 90 246 / 20%) 55%, transparent) center 60% / 112% 92% no-repeat; }
 :root[data-rz-theme='light'] #arc.air { background: none; }
 :root[data-rz-theme='light'] #arc::before, :root[data-rz-theme='light'] .away::before { background: rgb(40 130 240 / 24%); box-shadow: 0 0 0 1.5px rgb(30 120 235 / 85%), 0 0 12px 2px rgb(60 130 255 / 38%); }
+:root[data-rz-theme='light'] .arc-beam { background: linear-gradient(to top, rgb(40 130 240 / 58%), rgb(60 130 255 / 20%) 45%, transparent 92%); }
 :root[data-rz-theme='light'] .arc-hello { background: #5339d6; color: #fff; }
 :root[data-rz-theme='light'] .arc-think { border-color: #5339d6; background: #fff; color: #5339d6; } :root[data-rz-theme='light'] .arc-think::after { background: #5339d6; }
