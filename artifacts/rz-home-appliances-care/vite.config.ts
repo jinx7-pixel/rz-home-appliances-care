@@ -1,7 +1,9 @@
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import path from 'path';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 
 import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
 
@@ -27,11 +29,29 @@ if (!basePath) {
   );
 }
 
+// ARC's files in public/arc keep their names from one release to the next, so a
+// returning visitor's browser could go on using its old copy. Their links get the
+// file's own fingerprint: a changed file has a new address, an unchanged one not.
+const arcVersions = (): Plugin => ({
+  name: 'arc-versions',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html) =>
+      html.replace(/arc\/(arc\.(?:js|css))(?=")/g, (link, file: string) => {
+        const content = readFileSync(
+          path.resolve(import.meta.dirname, 'public/arc', file),
+        );
+        return `${link}?v=${createHash('sha256').update(content).digest('hex').slice(0, 10)}`;
+      }),
+  },
+});
+
 export default defineConfig({
   base: basePath,
   plugins: [
     react(),
     tailwindcss(),
+    arcVersions(),
     runtimeErrorOverlay(),
     ...(process.env.NODE_ENV !== 'production' &&
     process.env.REPL_ID !== undefined
