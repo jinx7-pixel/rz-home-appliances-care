@@ -5,6 +5,7 @@
 // Once a visit, when the page opens at the top, the ring under ARC opens: ARC looks out, right and left, pulls itself up on both hands, puts one foot on the rim, then the other, jumps up and says hello.
 // A mouse over a service card, or a tap on it, calls ARC to that card.
 // ARC only listens to the page. It never changes a value, a link or the sending of the form, and the page works the same without this file.
+// For a few days round New Year a scene of its own plays at the top: newyear.js, loaded only then.
 // Raw WebGL2, no library. Loaded after the page; until it is ready, or where 3D can't run, a still picture stands in.
 {
 const here = document.currentScript.src.replace(/[^/]*$/, ''), {sin, cos, abs, exp, min, max, hypot, PI} = Math;
@@ -12,6 +13,9 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const make = (tag, cls, inside) => { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...inside || []); return e; };
 const cv = make('canvas'), img = make('img'), box = make('div', '', [img, cv]), think = make('span', 'arc-think'), hi = make('span', 'arc-hello'), zz = make('span', 'arc-zz', ['z', 'z', 'Z'].map(z => make('i', '', [z]))), grip = make('span', 'arc-grip'), sky = make('div'), gate = make('span', 'arc-gate'), beam = make('span', 'arc-beam');
 document.documentElement.dataset.arc = 'on'; box.id = 'arc'; sky.id = 'arc-sky'; sky.setAttribute('aria-hidden', 'true'); cv.hidden = true; img.alt = ''; img.width = img.height = 250; hi.innerHTML = 'Hi! I’m ARC.<br>Need a repair?';
+
+// ---------- New Year: which scene, and from when to when (the visitor's own clock)
+const show_ = document.documentElement.dataset.arcShow ?? (d => d >= new Date(2026, 11, 31) && d < new Date(2027, 0, 6) ? 'repair' : '')(new Date()); let fest = null;
 
 // ---------- the faces, in the model's own units
 const EX = .325, EY = 2.100, BLUE = '#66cfff', AMBER = '#ff941c', FX0 = -.68, FY0 = 1.66, FW = 1.36, FH = .90;
@@ -116,6 +120,14 @@ function parachute() {                                        // eight panels, w
   const line = (a, b, w) => { for (const o of [[w, 0, 0], [0, 0, w]]) { const c = (p, k) => p.map((v, j) => v + o[j] * k); for (const v of [c(a, 1), c(a, -1), c(b, 1), c(b, 1), c(a, -1), c(b, -1)]) put(v, [0, .3, 1], 12, 1); } };
   for (let i = 0; i < 8; i++) { const v = at(i, 0, 1); line(v, [v[0] < 0 ? -.40 : .40, 2.92, -.12], .014); } for (const s of [-.40, .40]) line([s, 2.92, -.12], [s, 1.5, -.32], .022); return out;
 }
+function spanner() {                                          // lies in the right hand in line with the forearm, open end outward; the left hand gets its mirror picture
+  const {el, wr} = mesh.joints, d = unit(sub(wr, el)), b = unit(cross([-1, -.1, 0], d)), n = cross(d, b), o = wr.map((v, i) => v + d[i] * .10), out = [], at = (x, y, z) => o.map((v, i) => v + b[i] * x + d[i] * y + n[i] * z), T = .045;
+  const tri = (ps, nn, m) => ps.forEach(p => out.push(...p.map(v => v / 3.2), ...nn, 1, m / 255)), quad = (a, b, c, e, nn, m) => tri([a, b, c, c, b, e], nn, m), dir = (x, y, z) => b.map((v, i) => v * x + d[i] * y + n[i] * z);
+  const bar = (w, y0, y1, m) => { for (const z of [T, -T]) quad(at(-w, y0, z), at(w, y0, z), at(-w, y1, z), at(w, y1, z), dir(0, 0, Math.sign(z)), m); for (const x of [w, -w]) quad(at(x, y0, T), at(x, y0, -T), at(x, y1, T), at(x, y1, -T), dir(Math.sign(x), 0, 0), m); };
+  bar(.062, -.20, .36, 10); bar(.055, .36, .50, 0); const R = .19, r = .088, C = .62, G0 = .52, K = 14;      // the handle, and the open jaw
+  for (let i = 0; i < K; i++) { const p = (k, q, z) => { const a = PI / 2 + G0 + (2 * PI - 2 * G0) * k / K; return at(cos(a) * q, C + sin(a) * q, z); }, m = (k) => PI / 2 + G0 + (2 * PI - 2 * G0) * k / K; for (const z of [T, -T]) quad(p(i, r, z), p(i, R, z), p(i + 1, r, z), p(i + 1, R, z), dir(0, 0, Math.sign(z)), 0); quad(p(i, R, T), p(i, R, -T), p(i + 1, R, T), p(i + 1, R, -T), dir(cos(m(i + .5)), sin(m(i + .5)), 0), 0); quad(p(i, r, T), p(i, r, -T), p(i + 1, r, T), p(i + 1, r, -T), dir(-cos(m(i + .5)), -sin(m(i + .5)), 0), 0); }
+  return out;
+}
 function setup() {
   G = cv.getContext('webgl2', {alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power'}); if (!G) return false;
   const build = (vert, frag) => { const p = G.createProgram(); for (const [t, s] of [[G.VERTEX_SHADER, vert], [G.FRAGMENT_SHADER, frag]]) { const h = G.createShader(t); G.shaderSource(h, s); G.compileShader(h); G.attachShader(p, h); }
@@ -127,7 +139,7 @@ function setup() {
     [[3, G.SHORT, 0], [3, G.BYTE, 6], [2, G.UNSIGNED_BYTE, 9]].forEach(([n, type, at], i) => { G.vertexAttribPointer(i, n, type, true, 0, v * at); G.enableVertexAttribArray(i); });
     G.bindBuffer(G.ELEMENT_ARRAY_BUFFER, G.createBuffer()); G.bufferData(G.ELEMENT_ARRAY_BUFFER, bin.subarray(v * 11 + v % 2), G.STATIC_DRAW); parts[k] = {vao, n: m.t * 3}; }
   const loose = (name, sizes, data) => { const vao = G.createVertexArray(), all = sizes.reduce((a, b) => a + b); G.bindVertexArray(vao); G.bindBuffer(G.ARRAY_BUFFER, G.createBuffer()); G.bufferData(G.ARRAY_BUFFER, new Float32Array(data), G.STATIC_DRAW); let at = 0; sizes.forEach((n, i) => { G.vertexAttribPointer(i, n, G.FLOAT, false, all * 4, at * 4); G.enableVertexAttribArray(i); at += n; }); parts[name] = {vao, n: data.length / all}; };
-  loose('fire', [2], [-1, 0, 1, 0, -1, 1, -1, 1, 1, 0, 1, 1]); loose('chute', [3, 3, 2], parachute());
+  loose('fire', [2], [-1, 0, 1, 0, -1, 1, -1, 1, 1, 0, 1, 1]); loose('chute', [3, 3, 2], parachute()); if (show_ || 'arcShow' in page) loose('tool', [3, 3, 2], spanner());
   G.pixelStorei(G.UNPACK_FLIP_Y_WEBGL, true); G.pixelStorei(G.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   const put = (src) => { const t = G.createTexture(); G.bindTexture(G.TEXTURE_2D, t); G.texImage2D(G.TEXTURE_2D, 0, G.RGBA, G.RGBA, G.UNSIGNED_BYTE, src); G.generateMipmap(G.TEXTURE_2D); G.texParameteri(G.TEXTURE_2D, G.TEXTURE_MIN_FILTER, G.LINEAR_MIPMAP_LINEAR); for (const w of [G.TEXTURE_WRAP_S, G.TEXTURE_WRAP_T]) G.texParameteri(G.TEXTURE_2D, w, G.CLAMP_TO_EDGE); return t; };
   for (const k of ['happy', 'think', 'excited', 'sleep']) tex[k] = put(paintFace(k)); G.activeTexture(G.TEXTURE1); put(paintRZ()); G.activeTexture(G.TEXTURE0); G.uniform1i(U.face, 0); G.uniform1i(U.rz, 1);
@@ -142,23 +154,24 @@ let act = null, face = 'happy', lid = 1, clock = 0, wave = 0, hop = 0, hopV = 0,
 // the eyelids: "swap" shuts and opens the eyes when the face changes, "shut" is how many seconds a blink has been going (-1: none). Each has its own clock, so neither can cut the other short
 let swap = 1, shut = -1, next = 2, twin = false; const soft = (x) => { x = max(0, min(1, x)); return x * x * (3 - 2 * x); };
 const blinkLid = () => shut < 0 ? 1 : shut < .09 ? 1 - soft(shut / .09) : shut < .14 ? 0 : soft((shut - .14) / .14);      // down, a moment closed, up
-const base = () => spot?.dataset.arc === 'offline' ? 'sleep' : 'happy', faceOf = (k) => ({point: 'happy', awake: 'happy', held: 'think', fly: 'excited', chute: 'happy', home: 'happy'})[k] || k;
+const base = () => spot?.dataset.arc === 'offline' ? 'sleep' : 'happy', faceOf = (k) => ({point: 'happy', awake: 'happy', held: 'think', fly: 'excited', chute: 'happy', home: 'happy', show: fest?.face})[k] || k;
 const want = () => air?.k || act?.k || base(), busy = () => !!air || !!act || wave > 0 || hop > 0 || lid < 1 || shut >= 0 || face !== faceOf(want()) || settle > 0 || !!door; let settle = 0;
 let air = null, roll = 0, burn = 0, open = 0, bend = 0;      // in the air: how far ARC leans, how strong the fire is, how far the parachute is open, how far the legs hang forward
 function step(real) {
-  const dt = min(.05, real), go = (a, b, k) => calm ? b : a + (b - a) * (1 - exp(-dt * k)), k = want(), m = calm ? 0 : 1; clock += dt; wave = max(0, wave - real); settle = max(0, settle - real); if (act && (act.left -= real) <= 0) done();
+  const dt = min(.05, real), go = (a, b, k) => calm ? b : a + (b - a) * (1 - exp(-dt * k)), k = want(), j = k === 'show' ? fest.as : k, m = calm ? 0 : 1; clock += dt; wave = max(0, wave - real); settle = max(0, settle - real); if (act && (act.left -= real) <= 0) done();
   for (const a of arms) { let p = REST, q = 9; const right = a.s > 0;
     if (door && door.t < 4.46) { if (door.t > 4.22) { p = POSE([.90, .34, .24], [.60, .76, .20], [-.1, 0, 1]); q = 16; } else if (door.t > 3.5) { p = POSE([.95, -.10, .22], [.88, .22, .30], [.1, -.5, 1]); q = 9; } }      // after the hands let go of the rim (hang() holds them there): arms out for balance, then up in the jump
     else if (wave > 0) { if (right) { const r = sin(clock * 11) * m; p = POSE([.97, .06, .22], [.52 + r * .30, .84 - r * .14, .16], [-.10, 0, 1]); q = 13; } }
-    else if (k === 'excited') { const r = sin(clock * 13 + a.s) * m; p = POSE([.93, .10, .28], [.52 + r * .10, .84, .16], [-.1, 0, 1]); q = 12; }
+    else if (j === 'mend') { if (!right) { const r = fest.swing, w = fest.reach; p = POSE([.62 + r * .12, .55 * w - .3 * (1 - w) - r * .10, .42], [.50 + r * .42, .92 * w - r * .30, .12], [.12, 0, 1]); q = 20; } else p = POSE([.62, -.74, .16], [.12, -.80, .50], [-1, .1, 0]); }
+    else if (j === 'excited') { const r = sin(clock * 13 + a.s) * m; p = POSE([.93, .10, .28], [.52 + r * .10, .84, .16], [-.1, 0, 1]); q = 12; }
     else if (k === 'held') { const r = sin(clock * 9 + a.s) * m; p = POSE([.90, .22 + r * .10, .30], [.62, .74 + r * .14, .24], [-.1, 0, 1]); q = 14; }
-    else if (k === 'fly') p = POSE([.80, -.56, .12], [.46, -.86, .20], [.1, -.3, 1]);
+    else if (j === 'fly') p = POSE([.80, -.56, .12], [.46, -.86, .20], [.1, -.3, 1]);
     else if (k === 'chute') { const r = sin(clock * 3 + a.s) * m; p = POSE([.88, .36, .20], [.40, .90 + r * .06, .16], [-.1, 0, 1]); }
     else if (k === 'point' && !right) p = POSE([.96, -.16 + sin(clock * 5) * .05 * m, .30], [.97, -.04 + sin(clock * 5) * .08 * m, .16], [0, .3, 1]);
     else if (k === 'sleep') p = POSE([.50, -.80, .34], [-.10, -.62, .78], [-1, .1, 0]);
     else if (k === 'think' && right) p = POSE([0, -.25, .97], [-.42, .60, .68], [-.35, .1, -1]);
     const w = calm ? 1 : 1 - exp(-dt * q); a.a = glide(a.a, p[0], w); a.b = glide(a.b, p[1], w); }
-  tilt = go(tilt, k === 'sleep' ? .16 : k === 'think' ? .09 : k === 'point' ? -.05 : wave > 0 ? .05 : 0, 5); nod = go(nod, k === 'sleep' ? .24 : k === 'think' ? -.05 : 0, k === 'sleep' ? 2.5 : 5); turn = go(turn, k === 'sleep' ? .05 : k === 'think' || k === 'point' ? -.20 : spot?.dataset.look === 'left' ? -.16 : 0, 5); sway = go(sway, k === 'excited' ? sin(clock * 9) * .09 : 0, 6);
+  tilt = go(tilt, k === 'sleep' ? .16 : k === 'think' ? .09 : k === 'point' ? -.05 : wave > 0 ? .05 : 0, 5); nod = go(nod, k === 'sleep' ? .24 : k === 'think' ? -.05 : k === 'show' ? fest.nod : 0, k === 'sleep' ? 2.5 : 5); turn = go(turn, k === 'show' ? fest.turn : k === 'sleep' ? .05 : k === 'think' || k === 'point' ? -.20 : spot?.dataset.look === 'left' ? -.16 : 0, 5); sway = go(sway, j === 'excited' ? sin(clock * 9) * .09 : 0, 6);
   const f = door?.t < 3 ? 'think' : faceOf(k); if (f !== face && shut >= 0) { if (shut >= .09 && shut < .14) face = f; }      // a face change during a blink happens while the eyes are closed
   else if (f !== face) { swap -= dt * 11; if (swap <= 0 || calm) { face = f; swap = calm ? 1 : 0; } } else swap = min(1, swap + dt * 8);
   if (shut >= 0) { shut += dt; if (shut >= .28) { shut = -1; twin = !twin && Math.random() < .15; next = twin ? .12 : 2 + Math.random() * 3.2; } }      // a slow phone gets a slower blink, never a skipped one
@@ -177,10 +190,11 @@ function draw() {
   G.viewport(0, 0, cv.width, cv.height); G.clear(G.COLOR_BUFFER_BIT | G.DEPTH_BUFFER_BIT); G.bindTexture(G.TEXTURE_2D, tex[face]);
   G.uniform3fv(U.cam, cam); G.uniform4f(U.lens, ...lens); G.uniform1f(U.rise, rise); G.uniform1f(U.burn, burn * (.85 + .15 * sin(t * 31) * m)); G.uniform1f(U.lid, lid); G.uniform1f(U.lift, face === 'excited' ? .025 : 0); G.uniform1f(U.pulse, calm ? .5 : sin(t * 2.4) * .5 + .5); G.uniform1f(U.squash, max(-.06, min(.10, sq * .09 + sin(t * 2.1) * .004 * m)));
   G.uniform1f(U.sit, max(sit, bend)); G.uniform1f(U.deep, door ? door.light : 0); if (door) G.uniform4f(U.hole, cv.width / 2, cv.height * (.035 + .030 * door.wide + door.lift), cv.width * (.26 + .14 * door.wide) * door.open, cv.height * (.045 + .015 * door.wide) * door.open); if (door) G.uniform2f(U.ground, ...ground(door.wide)); G.uniform1f(U.climb, 0);
-  const part = (k, s, model) => { G.uniform1f(U.flip, s); G.uniform1f(U.legs, k === 'body' ? 1 : 0); G.frontFace(s > 0 ? G.CCW : G.CW); G.uniformMatrix4fv(U.model, false, model); G.bindVertexArray(parts[k].vao); if (k === 'chute') G.drawArrays(G.TRIANGLES, 0, parts[k].n); else G.drawElements(G.TRIANGLES, parts[k].n, G.UNSIGNED_SHORT, 0); };
+  const part = (k, s, model) => { G.uniform1f(U.flip, s); G.uniform1f(U.legs, k === 'body' ? 1 : 0); G.frontFace(s > 0 ? G.CCW : G.CW); G.uniformMatrix4fv(U.model, false, model); G.bindVertexArray(parts[k].vao); if (k === 'chute' || k === 'tool') G.drawArrays(G.TRIANGLES, 0, parts[k].n); else G.drawElements(G.TRIANGLES, parts[k].n, G.UNSIGNED_SHORT, 0); };
   const bent = door ? arms.map(a => hang(a, root)) : [];
   for (const [i, {s, a, b}] of arms.entries()) { const M = ([x, y, z]) => [x * s, y, z], [sx, sy, sz] = M(SH), [ex, ey, ez] = M(EL), side = ([x, y, z, w]) => mat([x, y * s, z * s, w]);
     G.uniform3f(U.flow, 0, 0, 0); part('head', s, head); if (door) { const L = leg(s, root); for (const n of ['thigh', 'shin', 'foot']) G.uniformMatrix4fv(U[n], false, L[n]); G.uniform1f(U.climb, 1); } part('body', s, root); G.uniform1f(U.climb, 0); const shoulder = all(root, move(sx, sy, sz), side(a), mat(about(2, s * sin(t * 1.7) * .014 * m))); part('upper', s, mul(shoulder, move(-sx, -sy, -sz))); if (bent[i]) { G.uniformMatrix4fv(U.foot, false, bent[i]); G.uniform1f(U.climb, -1); } part('fore', s, all(shoulder, move(ex - sx, ey - sy, ez - sz), side(b), move(-ex, -ey, -ez))); G.uniform1f(U.climb, 0);
+    if (s < 0 && parts.tool && fest?.tool > .01) { const q = fest.tool, [wx, wy, wz] = M(WR); G.disable(G.CULL_FACE); part('tool', s, all(shoulder, move(ex - sx, ey - sy, ez - sz), side(b), move(wx - ex, wy - ey, wz - ez), [q, 0, 0, 0, 0, q, 0, 0, 0, 0, q, 0, 0, 0, 0, 1], move(-wx, -wy, -wz))); G.enable(G.CULL_FACE); }
     G.uniform3f(U.flow, sway * .8 + sin(t * 1.3) * .012 * m, hopV * .03 + sin(t * 1.7) * .012 * m, m ? t + .001 : .001); part('cape', s, root); }
   if (open > .01) { G.disable(G.CULL_FACE); G.uniform3f(U.flow, 0, 0, 0); const w = .12 + .88 * open, y = .55 + .45 * open; part('chute', 1, all(root, move(0, 2.9 * (1 - y), 0), [w, 0, 0, 0, 0, y, 0, 0, 0, 0, w, 0, 0, 0, 0, 1])); G.enable(G.CULL_FACE); }
   if (burn > .02) { G.useProgram(F); G.disable(G.CULL_FACE); G.enable(G.BLEND); G.blendFunc(G.ONE, G.ONE_MINUS_SRC_ALPHA); G.depthMask(false); G.uniformMatrix4fv(V.model, false, root); G.uniform3fv(V.cam, cam); G.uniform4f(V.lens, ...lens); G.uniform1f(V.rise, rise); G.uniform1f(V.power, burn); G.uniform1f(V.time, t); G.bindVertexArray(parts.fire.vao);
@@ -194,7 +208,7 @@ function size() { const w = Math.round(box.clientWidth * dpr * (air ? WIDE : 1))
 function tick(t) { raf = 0; const gap = t - last, b = busy(); if (gap >= (b ? 12 : 30)) { last = t; step(gap / 1000); draw(); mood(); if (gap > 45 && gap < 400 && dpr > 1.25 && ++slow > 40) { slow = 0; dpr = max(1.25, dpr - .5); size(); } }
   if (!busy() && (calm || typing())) { if (!calm) nap = setTimeout(() => { shut = 0; play(); }, max(50, next * 1000)); return; } raf = requestAnimationFrame(tick); }
 function play() { clearTimeout(nap); if (!seen || !G || document.hidden) { cancelAnimationFrame(raf); raf = 0; } else if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } }
-function mood() { const k = !air && ((wave > 0 && !act) || act?.k === 'awake') ? 'hello' : want(); if (box.dataset.mood !== k) box.dataset.mood = k; if (cv.hidden) { const src = here + ({held: 'think', fly: 'excited', chute: 'excited', home: 'happy'}[k] || k) + '.webp'; if (img.src !== src) img.src = src; } }
+function mood() { const k = !air && ((wave > 0 && !act) || act?.k === 'awake') ? 'hello' : want(); if (box.dataset.mood !== k) box.dataset.mood = k; if (cv.hidden) { const src = here + ({held: 'think', fly: 'excited', chute: 'excited', home: 'happy', show: fest?.face}[k] || k) + '.webp'; if (img.src !== src) img.src = src; } }
 function begin() { try { if (!setup()) { G = null; return; } cv.hidden = false; img.hidden = true; size(); play(); } catch (e) { console.warn(e); fail(); } }
 function fail() { G = null; closeDoor(); play(); cv.hidden = true; img.hidden = false; mood(); }
 cv.addEventListener('webglcontextlost', e => { e.preventDefault(); fail(); }); cv.addEventListener('webglcontextrestored', begin);
@@ -206,7 +220,7 @@ let timer = 0, talk = 0, then = null;
 function done() { act = null; clearTimeout(timer); think.classList.remove('on'); settle = .8; const f = then; then = null; f?.(); mood(); watch(); }
 function start(k, secs, after) { clearTimeout(timer); then = after; act = {k, left: secs}; wave = 0; mood(); if (!G) timer = setTimeout(done, secs * 1000); play(); }      // without 3D the picture changes on a clock of its own
 function greet(secs = 2.4) { wave = secs; settle = secs + .8; if (!calm) hopV = 1.2; mood(); if (!G) { clearTimeout(timer); timer = setTimeout(() => { wave = 0; mood(); }, secs * 1000); } play(); }
-function hello(rising) { if (air || (door && rising !== true) || spot?.dataset.arc !== 'home') return; clearTimeout(talk); hi.classList.add('on'); talk = setTimeout(() => hi.classList.remove('on'), 5200); greet(); }
+function hello(rising) { if (air || (door && rising !== true) || spot?.dataset.arc !== 'home') return; if (fest?.quiet()) return greet(); clearTimeout(talk); hi.classList.add('on'); talk = setTimeout(() => hi.classList.remove('on'), 5200); greet(); }
 const icons = {wash: 1, fridge: 2, refrig: 2, ac: 3, micro: 4, tv: 5, led: 5}, iconFor = (name) => { const n = name.toLowerCase(), k = Object.keys(icons).find(k => n.startsWith(k)); return k && document.querySelector(`.rz-service-card:nth-child(${icons[k]}) .rz-service-icon svg`)?.cloneNode(true); };
 function ponder(name) { const i = iconFor(name); think.replaceChildren(...i ? [i] : []); think.classList.toggle('on', !!i); start('think', 3); }
 function cheer() { if (!calm) hopV = 1.4; start('excited', 3.2, () => greet(1.8)); }
@@ -253,12 +267,12 @@ function rise(dt) {                                           // one step of it.
   if (t > 3.46 && !d.one) { d.one = true; sqV += .5; } if (t > 3.92 && !d.two) { d.two = true; sqV += .5; }
   if (t < .98) swap = 0; const css = box.style; css.setProperty('--open', d.open.toFixed(3)); css.setProperty('--wide', d.wide.toFixed(3)); css.setProperty('--beam', d.light.toFixed(3)); css.setProperty('--lift', (d.lift * 100).toFixed(2) + '%');
   if (!G) { const p = -d.y / 3.24 * 100; img.style.transform = `translateY(${p.toFixed(1)}%) scale(${d.s.toFixed(3)}) rotate(${(d.look * 9 - d.lean * 40).toFixed(1)}deg)`; img.style.clipPath = d.y >= 0 ? '' : `inset(0 0 ${max(0, 4 + (p - .5) / d.s).toFixed(1)}% 0)`; }      // without 3D the picture looks out, tips right and left, and jumps up
-  if (!d.told && t > 4.46) { d.told = true; hello(true); hopV = 0; } if (t >= 4.71) { closeDoor(); if (G) sqV = max(sqV, 1.9); settle = .8; }
+  if (!d.told && t > 4.46) { d.told = true; if (!fest?.due()) hello(true); hopV = 0; } if (t >= 4.71) { closeDoor(); if (G) sqV = max(sqV, 1.9); settle = .8; }
 }
-function touchDown() { if (!air) return; air = grab = null; open = burn = 0; box.classList.remove('air'); box.removeAttribute('style'); box.remove(); sky.remove(); }
+function touchDown() { if (!air) return; air = grab = null; open = burn = 0; box.classList.remove('air', 'stay'); spot?.classList.remove('stay'); box.removeAttribute('style'); box.remove(); sky.remove(); }
 function place(s) { zz.remove(); touchDown(); closeDoor(); spot?.classList.remove('away'); spot = s; for (const x of slots()) if (x !== s) x.classList.remove('here', 'high');
-  box.classList.remove('off'); s.append(box, think); if (s.dataset.arc === 'home') s.append(hi, grip); if (s.dataset.arc === 'offline') s.append(zz); size(); play(); }
-function go(s, after, again) { if (s === spot && box.isConnected && !moving && !again) return after?.(); clearTimeout(moving); closeDoor(); clearTimeout(talk); hi.classList.remove('on'); think.classList.remove('on'); act = null; then = null; wave = 0; clearTimeout(timer); mood();
+  box.classList.remove('off'); s.append(box, think); if (s.dataset.arc === 'home') { s.append(hi, grip); fest?.hang(s); } if (s.dataset.arc === 'offline') s.append(zz); size(); play(); }
+function go(s, after, again) { if (s === spot && box.isConnected && !moving && !again) return after?.(); fest?.cut(); clearTimeout(moving); closeDoor(); clearTimeout(talk); hi.classList.remove('on'); think.classList.remove('on'); act = null; then = null; wave = 0; clearTimeout(timer); mood();
   const swap = () => { place(s); box.classList.add('off'); moving = setTimeout(() => { moving = 0; box.classList.remove('off'); if (!calm) sqV = 1.6; settle = .8; mood(); play(); after?.(); watch(); }, 40); }; box.classList.add('off'); moving = setTimeout(swap, spot && fits(spot) && !calm ? 150 : 0); }
 function choose() {                                          // stay while the place is in view; the booking form comes before the top of the page
   const seenNow = slots().filter(fits), kind = fits(spot) ? spot.dataset.arc : ''; if (seat(chosen)) return chosen;
@@ -271,14 +285,15 @@ const ease = (x) => { x = max(0, min(1, x)); return x * x * x * (x * (x * 6 - 15
 function limits() { const h = spot.getBoundingClientRect(), hero = (spot.closest('.rz-hero') || spot.parentElement).getBoundingClientRect(), w = h.width; return {w, left: h.left + scrollX, top: h.top + scrollY, x0: 2 - h.left, x1: document.documentElement.clientWidth - w - 2 - h.left, y0: 4 - h.top, y1: min(hero.bottom, innerHeight) - w - h.top, end: hero.bottom + scrollY}; }
 function show(l = limits()) { const s = box.style; s.width = s.height = l.w + 'px'; s.translate = (l.left + air.x).toFixed(1) + 'px ' + (l.top + air.y).toFixed(1) + 'px'; s.scale = air.small ? (1 - .22 * air.small).toFixed(3) : ''; }
 function liftOff() { closeDoor(); const l = limits(); clearTimeout(moving); moving = 0; clearTimeout(timer); clearTimeout(talk); hi.classList.remove('on'); act = null; then = null; wave = 0; air = {k: 'held', x: 0, y: 0, t: 0, vx: 0, small: 0}; spot.classList.add('away'); sky.style.height = l.end + 60 + 'px'; box.classList.add('air'); show(l); document.body.append(sky); sky.append(box); size(); mood(); play(); }
-function press(e) { if (e.button || grab || spot?.dataset.arc !== 'home') return; const l = limits(); grab = {id: e.pointerId, el: e.currentTarget, px: e.clientX, py: e.clientY, x: air?.x || 0, y: air?.y || 0}; dragged = !!air; e.currentTarget.setPointerCapture(e.pointerId); if (air) { air.k = 'held'; air.to = [air.x, air.y]; mood(); play(); } }
-function drag(e) { if (grab?.id !== e.pointerId) return; const dx = e.clientX - grab.px, dy = e.clientY - grab.py; if (!air) { if (hypot(dx, dy) < 7 || spot?.dataset.arc !== 'home') return; dragged = true; liftOff(); } const l = limits(); air.to = [max(l.x0, min(l.x1, grab.x + dx)), max(l.y0, min(l.y1, grab.y + dy))]; if (!G) { [air.x, air.y] = air.to; show(l); } else play(); }
-function drop(e) { if (grab?.id !== e.pointerId) return; grab = null; if (!air) return; const far = hypot(air.x, air.y); air.t = 0; air.from = [air.x, air.y]; air.v = 0;
+function press(e) { if (e.button || grab || spot?.dataset.arc !== 'home') return; const l = limits(); grab = {id: e.pointerId, el: e.currentTarget, px: e.clientX, py: e.clientY, x: air?.x || 0, y: air?.y || 0}; dragged = !!air; e.currentTarget.setPointerCapture(e.pointerId); if (air && air.k !== 'show') { air.k = 'held'; air.to = [air.x, air.y]; mood(); play(); } }
+function drag(e) { if (grab?.id !== e.pointerId) return; const dx = e.clientX - grab.px, dy = e.clientY - grab.py; if (air?.k === 'show') { if (hypot(dx, dy) < 7) return; fest.cut(); for (const x of [spot, box]) x.classList.remove('stay'); air.k = 'held'; grab.x = air.x - dx; grab.y = air.y - dy; mood(); } if (!air) { if (hypot(dx, dy) < 7 || spot?.dataset.arc !== 'home') return; dragged = true; fest?.cut(); liftOff(); } const l = limits(); air.to = [max(l.x0, min(l.x1, grab.x + dx)), max(l.y0, min(l.y1, grab.y + dy))]; if (!G) { [air.x, air.y] = air.to; show(l); } else play(); }
+function drop(e) { if (grab?.id !== e.pointerId) return; grab = null; if (!air || air.k === 'show') return; const far = hypot(air.x, air.y); air.t = 0; air.from = [air.x, air.y]; air.v = 0;
   if (calm) { box.classList.add('off'); setTimeout(() => { if (air) { place(spot); mood(); watch(); } }, 180); return; }
   if (!G) { box.style.transition = 'translate .7s cubic-bezier(.4, 0, .2, 1)'; air.k = far < 16 ? 'home' : air.y > 0 ? 'fly' : 'chute'; mood(); air.x = air.y = 0; show(); setTimeout(() => { if (air && air.k !== 'held') { place(spot); mood(); watch(); } }, 720); return; }
   air.k = far < 16 ? 'home' : air.y >= 0 ? 'fly' : 'chute'; air.time = air.k === 'home' ? .22 : air.k === 'fly' ? min(2.1, .85 + far / 480) : min(4.2, 2 + -air.y / 80 + abs(air.x) / 420); mood(); play(); }
 function soar(dt) {                                           // one step of the way through the air
   const l = limits(), a = air, ox = a.x, go = (v, to, k) => v + (to - v) * (1 - exp(-dt * k)); a.t += dt;
+  if (a.k === 'show') { burn = a.fire || 0; roll = go(roll, a.tip || 0, 10); return show(l); }      // newyear.js says where
   if (a.k === 'held') { if (a.to) { a.x = go(a.x, a.to[0], 30); a.y = go(a.y, a.to[1], 30); } burn = go(burn, 0, 12); open = go(open, 0, 14); a.small = go(a.small, 0, 10); }
   else if (a.k === 'home') { const u = ease(a.t / a.time); a.x = a.from[0] * (1 - u); a.y = a.from[1] * (1 - u); if (a.t >= a.time) return landed(.8); }
   else if (a.k === 'fly') { const lit = .32, u = ease((a.t - lit) / a.time), w = 1 - u, [x, y] = a.from, down = soft((a.t - lit - a.time) / .42); open = go(open, 0, 14); a.small = go(a.small, 0, 10);      // the shoes light, ARC rises, bends home, stops a little above the place and sets down
@@ -303,13 +318,20 @@ document.addEventListener('click', e => { const item = e.target.closest?.('.rz-f
   later(() => { const s = item.querySelector('[data-state=open] .arc-slot') || (item.querySelector('.rz-faq-question[data-state=open]') && item.querySelector('.arc-slot')); if (s) { chosen = s; go(s, () => start('think', 1.5, () => start('point', 4.2))); } else { chosen = null; watch(); } }); });
 document.addEventListener('change', e => { if (e.target.name !== 'service' || !e.target.closest('.rz-booking-form')) return; const s = e.target.closest('.rz-booking-form').querySelector('.arc-slot'), name = e.target.value; if (s) later(() => go(s, () => ponder(name))); });
 let received = false; new MutationObserver(() => { const r = document.querySelector('.rz-booking-receipt'); if (!!r !== received) { received = !!r; const s = document.querySelector('.rz-booking-form .arc-slot'); if (r && s) later(() => go(s, cheer)); }
-  if (!spot || !spot.isConnected) { touchDown(); spot = null; act = null; then = null; wave = 0; think.classList.remove('on'); hi.classList.remove('on'); if (slots().length) first(); } }).observe(document.body, {childList: true, subtree: true});
+  if (!spot || !spot.isConnected) { fest?.cut(); touchDown(); spot = null; act = null; then = null; wave = 0; think.classList.remove('on'); hi.classList.remove('on'); if (slots().length) first(); } }).observe(document.body, {childList: true, subtree: true});
 
 // ---------- start: first the page, then the model. Nothing here holds the page up
 let told = false; function first() { const s = choose() || slots()[0]; if (!s) return; settle = .8; place(s); mood();
   if (s.dataset.arc === 'home' && !calm && !came()) { if (ready) enter(); else { box.classList.add('wait'); late = setTimeout(() => { mark(); closeDoor(); }, 5000); } }      // until the model is here only the ring shows; if that takes too long, the picture stands there as before
-  else if (ready && !told && s.dataset.arc === 'home') { told = true; setTimeout(hello, 700); } }
-let ready = false; first();
+  else if (ready && !told && s.dataset.arc === 'home') { told = true; if (!fest?.due()) setTimeout(hello, 700); } }
+let ready = false;
+// what newyear.js may do with ARC: borrow ARC when ARC stands at the top with nothing to do, move ARC about, and give ARC back
+const kit = {box, sky, hi, calm, hello: () => hello(), flying: () => air?.k === 'show', jump: (v) => { if (!calm) hopV = v; }, bump: (v) => { if (!calm) sqV += v; }, land: () => { if (air?.k === 'show') landed(1.2); },
+  free: () => ready && told && !door && !air && !act && !grab && !moving && wave <= 0 && !box.classList.contains('wait') && spot?.dataset.arc === 'home' && fits(spot),
+  lift: (stay) => { liftOff(); air.k = 'show'; if (stay) { box.classList.add('stay'); spot.classList.add('stay'); } mood(); return true; }, put: (a) => { if (air?.k !== 'show') return; Object.assign(air, a); if (!G) show(); mood(); }};
+const festival = (kind) => { fest?.gone(); fest = null; if (!kind) return; const t = document.createElement('script'), on = () => { fest = window.arcNewYear(kind, kit); if (spot?.dataset.arc === 'home') fest.hang(spot); }; if (window.arcNewYear) return on(); t.src = here + 'newyear.js'; t.onload = on; document.head.append(t); };
+festival(show_); addEventListener('arc-show', (e) => festival(e.detail));      // the event is only sent by the test page's buttons
+first();
 new Promise((ok, no) => { const get = () => (window.requestIdleCallback || setTimeout)(() => { const t = document.createElement('script'); t.src = here + 'mesh.js'; t.onload = () => ok(window.arcMesh); t.onerror = () => no(new Error('ARC model')); document.head.append(t); }); document.readyState === 'complete' ? get() : addEventListener('load', get); })
   .then(m => { mesh = m; begin(); }).catch(e => console.warn(e)).then(() => { ready = true; first(); });
 }
