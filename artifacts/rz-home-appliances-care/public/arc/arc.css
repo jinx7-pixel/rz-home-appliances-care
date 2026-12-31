@@ -73,3 +73,18 @@
 :root[data-rz-theme='light'] .arc-beam { background: linear-gradient(to top, rgb(40 130 240 / 58%), rgb(60 130 255 / 20%) 45%, transparent 92%); }
 :root[data-rz-theme='light'] .arc-hello { background: #5339d6; color: #fff; }
 :root[data-rz-theme='light'] .arc-think { border-color: #5339d6; background: #fff; color: #5339d6; } :root[data-rz-theme='light'] .arc-think::after { background: #5339d6; }
+
+/* New Year (newyear.js, a few days only). The sign hangs from the top bar beside ARC: --on is a digit's light, --hot the heat of the one ARC bends. Nothing in it takes a click */
+.arc-ny { position: absolute; inset: 0; pointer-events: none; --glass: #4b4766; --tube: #a99cff; --core: #f1eeff; --wire: rgb(190 184 230 / 50%); --six: #a99cff; --seven: #ff9a2e; --seven-core: #fff0d2; --hot-tube: #ffb648; }
+.arc-ny > * { position: absolute; } .arc-ny canvas { max-width: none; } .arc-ny svg { overflow: visible; max-width: none; will-change: opacity; animation: arc-ny-in .5s both; } .arc-ny path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.arc-ny .wires path { stroke: var(--wire); stroke-width: 2.4; } .arc-ny .off { stroke: var(--glass); stroke-width: 11; }
+.arc-ny .lit { stroke: var(--tube); stroke-width: 11; opacity: var(--on); filter: drop-shadow(0 0 7px var(--tube)) drop-shadow(0 0 16px var(--tube)); } .arc-ny .core { stroke: var(--core); stroke-width: 4; opacity: var(--on); }
+.arc-ny .d3 { --mix: calc(var(--new) * 100%); --cold: color-mix(in srgb, var(--seven) var(--mix), var(--six)); --lamp: color-mix(in srgb, var(--hot-tube) calc(var(--hot) * 100%), var(--cold)); } .arc-ny .d3 .lit { stroke: var(--lamp); filter: drop-shadow(0 0 7px var(--lamp)) drop-shadow(0 0 16px var(--lamp)); } .arc-ny .d3 .core { stroke: var(--seven-core); }
+.arc-ny b { text-align: center; white-space: nowrap; line-height: 1.1; font-weight: 600; letter-spacing: -.01em; color: #e4dfff; }
+.arc-works { position: absolute; left: 0; top: 0; width: 100%; max-width: none; z-index: -1; pointer-events: none; }      /* the fireworks, behind the words */
+.away.stay::before { display: none; } #arc.air.stay { background: radial-gradient(closest-side, rgb(111 90 246 / 34%), transparent) center 60% / 104% 84% no-repeat; } #arc.air.stay::before { display: block; }
+@media (min-width: 1024px) { .arc-ny.repair ~ .arc-hello, .arc-hello:has(~ .arc-ny.repair) { left: auto; right: calc(100% - 10px); top: 0; border-radius: 14px 14px 3px 14px; transform-origin: 100% 100%; } :is(.arc-ny.repair ~ .arc-hello, .arc-hello:has(~ .arc-ny.repair)) br { display: none; } }
+@keyframes arc-ny-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .arc-ny svg { animation: none; } }
+:root[data-rz-theme='light'] .arc-ny { --glass: #cdc7e6; --tube: #5a40e4; --core: #a99cff; --wire: rgb(70 56 130 / 50%); --six: #5a40e4; --seven: #e8620a; --seven-core: #ffc078; --hot-tube: #ff8a1c; } :root[data-rz-theme='light'] .arc-ny .lit { filter: drop-shadow(0 0 6px rgb(90 64 228 / 45%)); } :root[data-rz-theme='light'] .arc-ny .d3 .lit { filter: drop-shadow(0 0 6px rgb(240 110 20 / 55%)); } :root[data-rz-theme='light'] .arc-ny b { color: #3a2a86; }
+:root[data-rz-theme='light'] #arc.air.stay { background: radial-gradient(closest-side, rgb(111 90 246 / 40%), rgb(111 90 246 / 20%) 55%, transparent) center 60% / 112% 92% no-repeat; }

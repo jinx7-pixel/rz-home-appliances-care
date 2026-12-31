@@ -159,8 +159,8 @@ overrides:
   # drizzle-kit uses esbuild internally on an older version that's vulnerable, this overrides it
   "@esbuild-kit/esm-loader": "npm:tsx@^4.21.0"
   esbuild: "0.28.2"
-  # orval pins js-yaml to an exact version older than the CVE fix (>=4.3.2)
-  js-yaml: '4.3.2'
+  # orval pins js-yaml to an exact version older than the CVE fix (>=4.3.3)
+  js-yaml: '4.3.3'
   # typography 0.5.20 pins 6.0.10; 6.1.6 fixes its parser DoS within major 6.
   "@tailwindcss/typography>postcss-selector-parser": '6.1.6'
   # Security floors for existing transitive majors; no cross-major forcing.
